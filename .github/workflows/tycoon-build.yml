@@ -96,17 +96,20 @@ jobs:
             -e 's/"Jailbreak Mode"/"TycoOn Mode"/g' \
             -e 's/"Jailbreak"/"TycoOn"/g' {} +
 
+      - name: Install DDK (Ylarod)
+        run: |
+          sudo curl -fsSL https://raw.githubusercontent.com/Ylarod/ddk/main/scripts/ddk -o /usr/local/bin/ddk
+          sudo chmod +x /usr/local/bin/ddk
+          ddk --help || true
+
       - name: Build kernelsu.ko for android15-6.6 with own cert hash
         run: |
-          curl -L https://github.com/5ec1cff/ddk/releases/latest/download/ddk.zip -o ddk.zip
-          unzip -q ddk.zip -d ddk
-          export PATH="$PWD/ddk:$PATH"
           cd kernel
           KSU_EXPECTED_HASH="${{ steps.cert.outputs.hash }}" \
           KSU_EXPECTED_SIZE="${{ steps.cert.outputs.size }}" \
           KSU_PACKAGE_NAME="ai.x.grok" \
-          ./build-all.sh android15-6.6
-          cp kernelsu-android15-6.6.ko ../userspace/ksud/bin/aarch64/android15-6.6_kernelsu.ko
+          ddk build android15-6.6 "ODIR=$PWD/out/android15-6.6" -e CONFIG_KSU=m
+          cp out/android15-6.6/kernelsu.ko ../userspace/ksud/bin/aarch64/android15-6.6_kernelsu.ko
 
       - name: Build ksud for arm64
         run: |
