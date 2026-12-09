@@ -43,7 +43,7 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug \
-            -PKSU_PACKAGE_NAME=ai.x.grok \
+            -PKSU_PACKAGE_NAME=com.kazesu.manager \
             -PKSU_NAME=Grok \
             --no-daemon
 
