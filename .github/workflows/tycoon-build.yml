@@ -26,6 +26,17 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Patch manager package for libksu and userspace
+        run: |
+          find . -type f \( \
+            -name '*.rs' -o -name '*.c' -o -name '*.cpp' -o -name '*.h' -o \
+            -name '*.kt' -o -name '*.java' -o -name '*.xml' -o \
+            -name '*.gradle' -o -name '*.gradle.kts' -o -name '*.py' -o \
+            -name '*.sh' -o -name '*.toml' -o -name '*.json' -o \
+            -name '*.properties' -o -name '*.md' \) \
+            -not -path './.git/*' \
+            -exec sed -i 's/com\.kazesu\.manager/ai.x.grok/g' {} +
+
       - name: Apply TycoOn SU UI branding
         run: |
           find manager/app/src/main/res -type f -name '*.xml' -exec sed -i \
@@ -43,7 +54,7 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug \
-            -PKSU_PACKAGE_NAME=com.kazesu.manager \
+            -PKSU_PACKAGE_NAME=ai.x.grok \
             -PKSU_NAME=Grok \
             --no-daemon
 
