@@ -10,6 +10,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -22,12 +26,9 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Apply TycoOn SU UI branding
         run: |
-          find manager/app/src/main/res -type f \( -name '*.xml' \) -exec sed -i \
+          find manager/app/src/main/res -type f -name '*.xml' -exec sed -i \
             -e 's/KazeSU/TycoOn SU/g' \
             -e 's/Kaze SU/TycoOn SU/g' \
             -e 's/Jailbreak Mode/TycoOn Mode/g' \
