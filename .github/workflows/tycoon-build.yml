@@ -26,6 +26,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Install Rust and cross
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+          source "$HOME/.cargo/env"
+          rustup target add aarch64-linux-android
+          cargo install cross --git https://github.com/cross-rs/cross
+
       - name: Patch root-side manager package references
         run: |
           for dir in userspace kernel scripts uapi external; do
@@ -50,22 +57,17 @@ jobs:
             -e 's/"Jailbreak Mode"/"TycoOn Mode"/g' \
             -e 's/"Jailbreak"/"TycoOn"/g' {} +
 
-      - name: Download and bundle libksud.so
+      - name: Build ksud for arm64
+        run: |
+          source "$HOME/.cargo/env"
+          cross build --target aarch64-linux-android --release
+
+      - name: Bundle libksud.so
         run: |
           mkdir -p manager/app/src/main/jniLibs/arm64-v8a
-          mkdir -p manager/app/src/main/jniLibs/armeabi-v7a
-          mkdir -p manager/app/src/main/jniLibs/x86_64
-
-          curl -fL --retry 3 -o manager/app/src/main/jniLibs/arm64-v8a/libksud.so \
-            https://github.com/tiann/KernelSU/raw/main/manager/app/src/main/jniLibs/arm64-v8a/libksud.so
-
-          curl -fL --retry 3 -o manager/app/src/main/jniLibs/armeabi-v7a/libksud.so \
-            https://github.com/tiann/KernelSU/raw/main/manager/app/src/main/jniLibs/armeabi-v7a/libksud.so
-
-          curl -fL --retry 3 -o manager/app/src/main/jniLibs/x86_64/libksud.so \
-            https://github.com/tiann/KernelSU/raw/main/manager/app/src/main/jniLibs/x86_64/libksud.so
-
-          ls -lh manager/app/src/main/jniLibs/*/libksud.so
+          cp target/aarch64-linux-android/release/ksud \
+            manager/app/src/main/jniLibs/arm64-v8a/libksud.so
+          ls -lh manager/app/src/main/jniLibs/arm64-v8a/libksud.so
 
       - name: Build TycoOn SU debug APK
         working-directory: manager
