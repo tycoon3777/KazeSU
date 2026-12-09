@@ -178,6 +178,11 @@ jobs:
 
               let (cert_size, hash) = get_apk_signature(&apk_path)?;
               let _ = manager_add(package, cert_size, &hash);
+
+              // Fallback: if the loader kernel exposes CONFIG_KSU_DEBUG,
+              // register the manager appid directly.
+              let _ = crate::debug::set_manager(package);
+
               Ok(())
           }
 
