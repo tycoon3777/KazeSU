@@ -50,6 +50,23 @@ jobs:
             -e 's/"Jailbreak Mode"/"TycoOn Mode"/g' \
             -e 's/"Jailbreak"/"TycoOn"/g' {} +
 
+      - name: Download and bundle libksud.so
+        run: |
+          mkdir -p manager/app/src/main/jniLibs/arm64-v8a
+          mkdir -p manager/app/src/main/jniLibs/armeabi-v7a
+          mkdir -p manager/app/src/main/jniLibs/x86_64
+
+          curl -fL --retry 3 -o manager/app/src/main/jniLibs/arm64-v8a/libksud.so \
+            https://github.com/tiann/KernelSU/raw/main/manager/app/src/main/jniLibs/arm64-v8a/libksud.so
+
+          curl -fL --retry 3 -o manager/app/src/main/jniLibs/armeabi-v7a/libksud.so \
+            https://github.com/tiann/KernelSU/raw/main/manager/app/src/main/jniLibs/armeabi-v7a/libksud.so
+
+          curl -fL --retry 3 -o manager/app/src/main/jniLibs/x86_64/libksud.so \
+            https://github.com/tiann/KernelSU/raw/main/manager/app/src/main/jniLibs/x86_64/libksud.so
+
+          ls -lh manager/app/src/main/jniLibs/*/libksud.so
+
       - name: Build TycoOn SU debug APK
         working-directory: manager
         run: |
