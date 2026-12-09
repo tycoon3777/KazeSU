@@ -179,9 +179,17 @@ jobs:
               let (cert_size, hash) = get_apk_signature(&apk_path)?;
               let _ = manager_add(package, cert_size, &hash);
 
-              // Fallback: if the loader kernel exposes CONFIG_KSU_DEBUG,
-              // register the manager appid directly.
-              let _ = crate::debug::set_manager(package);
+              // Direct kernel-param fallback for the loader's `temproot` module.
+              if let Ok(stat) = rustix::fs::stat(format!("/data/data/{package}")) {
+                  let appid = (stat.st_uid as u32) % 100_000;
+                  for base in [
+                      "/sys/module/temproot/parameters",
+                      "/sys/module/kernelsu/parameters",
+                  ] {
+                      let path = format!("{base}/ksu_debug_manager_appid");
+                      let _ = std::fs::write(&path, appid.to_string());
+                  }
+              }
 
               Ok(())
           }
