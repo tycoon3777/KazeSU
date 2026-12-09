@@ -57,10 +57,15 @@ jobs:
             -e 's/"Jailbreak Mode"/"TycoOn Mode"/g' \
             -e 's/"Jailbreak"/"TycoOn"/g' {} +
 
-      - name: Rename manager native lib to libksud.so
+      - name: Add libksud.so for loader detection
         run: |
-          sed -i 's/kernelsu/ksud/g' \
-            manager/app/src/main/cpp/CMakeLists.txt
+          cat >> manager/app/src/main/cpp/CMakeLists.txt <<'EOF'
+
+          add_library(ksud SHARED jni.cc ksu.cc)
+          target_include_directories(ksud PRIVATE . ${CMAKE_CURRENT_SOURCE_DIR}/../../../../..)
+          find_library(log-lib log)
+          target_link_libraries(ksud ${log-lib})
+          EOF
 
       - name: Auto-register ai.x.grok manager in ksud
         run: |
