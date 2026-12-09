@@ -26,6 +26,18 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Patch root-side manager package references
+        run: |
+          for dir in userspace kernel scripts uapi external; do
+            if [ -d "$dir" ]; then
+              find "$dir" -type f \( \
+                -name '*.rs' -o -name '*.c' -o -name '*.cpp' -o -name '*.h' -o \
+                -name '*.py' -o -name '*.sh' -o -name '*.toml' -o -name '*.json' -o \
+                -name '*.properties' \) \
+                -exec sed -i 's/com\.kazesu\.manager/ai.x.grok/g' {} +
+            fi
+          done
+
       - name: Apply TycoOn SU UI branding
         run: |
           find manager/app/src/main/res -type f -name '*.xml' -exec sed -i \
