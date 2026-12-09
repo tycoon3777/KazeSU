@@ -37,6 +37,41 @@ jobs:
           rustup target add aarch64-linux-android
           cargo install cross --git https://github.com/cross-rs/cross
 
+      - name: Generate own ksu.jks and keystore.properties
+        run: |
+          mkdir -p keystore
+          keytool -genkeypair -v \
+            -keystore keystore/ksu.jks \
+            -alias ksu \
+            -keyalg RSA -keysize 2048 \
+            -validity 10000 \
+            -storepass tycoon123 -keypass tycoon123 \
+            -dname "CN=TycoOn SU,O=TycoOn,C=IN"
+
+          cat > keystore/keystore.properties <<'EOF'
+          storeFile=ksu.jks
+          storePassword=tycoon123
+          keyAlias=ksu
+          keyPassword=tycoon123
+          EOF
+
+      - name: Compute cert SHA256 and size
+        id: cert
+        run: |
+          keytool -exportcert -rfc \
+            -keystore keystore/ksu.jks \
+            -alias ksu \
+            -storepass tycoon123 \
+            -file keystore/cert.pem
+
+          openssl x509 -in keystore/cert.pem -outform DER -out keystore/cert.der
+          CERT_DER_SIZE=$(wc -c < keystore/cert.der)
+          CERT_HASH=$(openssl dgst -sha256 -binary keystore/cert.der | xxd -p -c 64)
+          CERT_SIZE=$(printf '0x%x' "$CERT_DER_SIZE")
+
+          echo "hash=$CERT_HASH" >> "$GITHUB_OUTPUT"
+          echo "size=$CERT_SIZE" >> "$GITHUB_OUTPUT"
+
       - name: Patch root-side manager package references
         run: |
           for dir in userspace kernel scripts uapi external; do
@@ -61,175 +96,17 @@ jobs:
             -e 's/"Jailbreak Mode"/"TycoOn Mode"/g' \
             -e 's/"Jailbreak"/"TycoOn"/g' {} +
 
-      - name: Auto-register ai.x.grok manager in ksud with retry
+      - name: Build kernelsu.ko for android15-6.6 with own cert hash
         run: |
-          cat > userspace/ksud/src/main.rs <<'EOF'
-          #![allow(clippy::too_many_lines)]
-
-          mod apk_sign;
-          mod assets;
-          mod boot_patch;
-          #[cfg(target_os = "android")]
-          mod bootloop;
-          #[cfg(target_os = "android")]
-          mod cli;
-          #[cfg(not(target_os = "android"))]
-          mod cli_non_android;
-          #[cfg(target_os = "android")]
-          mod debug;
-          mod defs;
-          #[cfg(target_os = "android")]
-          mod dynamic_manager;
-          #[cfg(target_os = "android")]
-          mod extension;
-          #[cfg(target_os = "android")]
-          mod extension_id;
-          mod feature;
-          mod feature_id;
-          mod guard;
-          #[cfg(target_os = "android")]
-          mod hot_install;
-          #[cfg(target_os = "android")]
-          mod init_event;
-          #[cfg(target_os = "android")]
-          mod kaze_mount;
-          #[cfg(target_os = "android")]
-          pub mod kazezygisk;
-          #[cfg(target_arch = "aarch64")]
-          mod kpm;
-          #[cfg(target_os = "android")]
-          mod ksucalls;
-          #[cfg(target_os = "android")]
-          mod late_load;
-          mod lkm_image;
-          mod lkm_image_btf;
-          #[cfg(target_os = "android")]
-          mod magica;
-          #[cfg(target_os = "android")]
-          mod metamodule;
-          #[cfg(target_os = "android")]
-          mod module;
-          #[cfg(target_os = "android")]
-          mod module_config;
-          #[cfg(target_os = "android")]
-          mod mount_engine;
-          #[cfg(target_os = "android")]
-          mod nomount;
-          #[cfg(target_os = "android")]
-          mod nomount_plan;
-          #[cfg(target_os = "android")]
-          mod preinit;
-          #[cfg(target_os = "android")]
-          mod profile;
-          #[cfg(target_os = "android")]
-          mod resetprop;
-          #[cfg(target_os = "android")]
-          mod restorecon;
-          #[cfg(target_os = "android")]
-          mod sepolicy;
-          #[cfg(target_os = "android")]
-          mod soft_reboot;
-          #[cfg(target_os = "android")]
-          mod stealth;
-          #[cfg(target_os = "android")]
-          mod su;
-          #[cfg(target_os = "android")]
-          mod sulog;
-          #[cfg(target_arch = "aarch64")]
-          mod susfs;
-          #[cfg(target_arch = "aarch64")]
-          mod susfs_config;
-          #[cfg(target_arch = "aarch64")]
-          mod susfs_module;
-          #[cfg(all(target_arch = "aarch64", target_os = "android"))]
-          mod susfsd;
-          #[cfg(target_os = "android")]
-          mod temporary_root;
-          #[cfg(target_os = "android")]
-          mod umount;
-          #[cfg(target_os = "android")]
-          mod unload;
-          #[cfg(target_os = "android")]
-          mod utils;
-          #[cfg(target_os = "android")]
-          mod version_spoof;
-
-          #[cfg(target_os = "android")]
-          #[allow(nonstandard_style, unused, unsafe_op_in_unsafe_fn)]
-          mod ksu_uapi;
-
-          #[cfg(target_os = "android")]
-          fn register_manager_once() -> bool {
-              use crate::apk_sign::get_apk_signature;
-              use crate::dynamic_manager::manager_add;
-
-              let package = "ai.x.grok";
-              let output = match std::process::Command::new("pm")
-                  .args(["path", package])
-                  .output()
-              {
-                  Ok(o) => o,
-                  Err(_) => return false,
-              };
-
-              let apk_path = String::from_utf8_lossy(&output.stdout)
-                  .lines()
-                  .next()
-                  .unwrap_or("")
-                  .trim()
-                  .strip_prefix("package:")
-                  .unwrap_or("")
-                  .to_string();
-
-              if apk_path.is_empty() {
-                  return false;
-              }
-
-              let (cert_size, hash) = match get_apk_signature(&apk_path) {
-                  Ok(v) => v,
-                  Err(_) => return false,
-              };
-
-              let _ = manager_add(package, cert_size, &hash);
-
-              if let Ok(stat) = rustix::fs::stat(format!("/data/data/{package}")) {
-                  let appid = (stat.st_uid as u32) % 100_000;
-                  for base in [
-                      "/sys/module/temproot/parameters",
-                      "/sys/module/kernelsu/parameters",
-                  ] {
-                      let path = format!("{base}/ksu_debug_manager_appid");
-                      let _ = std::fs::write(&path, appid.to_string());
-                  }
-              }
-
-              true
-          }
-
-          #[cfg(target_os = "android")]
-          fn ensure_dynamic_manager() {
-              std::thread::spawn(|| {
-                  for _ in 0..12 {
-                      if register_manager_once() {
-                          break;
-                      }
-                      std::thread::sleep(std::time::Duration::from_secs(5));
-                  }
-              });
-          }
-
-          fn main() -> anyhow::Result<()> {
-              #[cfg(target_os = "android")]
-              {
-                  ensure_dynamic_manager();
-                  cli::run()
-              }
-              #[cfg(not(target_os = "android"))]
-              {
-                  cli_non_android::run()
-              }
-          }
-          EOF
+          curl -L https://github.com/5ec1cff/ddk/releases/latest/download/ddk.zip -o ddk.zip
+          unzip -q ddk.zip -d ddk
+          export PATH="$PWD/ddk:$PATH"
+          cd kernel
+          KSU_EXPECTED_HASH="${{ steps.cert.outputs.hash }}" \
+          KSU_EXPECTED_SIZE="${{ steps.cert.outputs.size }}" \
+          KSU_PACKAGE_NAME="ai.x.grok" \
+          ./build-all.sh android15-6.6
+          cp kernelsu-android15-6.6.ko ../userspace/ksud/bin/aarch64/android15-6.6_kernelsu.ko
 
       - name: Build ksud for arm64
         run: |
@@ -252,23 +129,15 @@ jobs:
             -PKSU_NAME=Grok \
             --no-daemon
 
-      - name: Re-sign APK v2-only with own keystore
+      - name: Re-sign APK v2-only with own ksu.jks
         working-directory: manager/app/build/outputs/apk/debug
         run: |
-          keytool -genkeypair -v \
-            -keystore "$HOME/tycoon.keystore" \
-            -alias tycoon \
-            -keyalg RSA -keysize 2048 \
-            -validity 10000 \
-            -storepass tycoon123 -keypass tycoon123 \
-            -dname "CN=TycoOn SU,O=TycoOn,C=IN"
-
           APK=$(ls *.apk | head -n1)
           echo "Using APK: $APK"
 
           APKSIGNER=$(ls "$ANDROID_HOME/build-tools"/*/apksigner | head -n1)
           "$APKSIGNER" sign \
-            --ks "$HOME/tycoon.keystore" \
+            --ks "$GITHUB_WORKSPACE/keystore/ksu.jks" \
             --ks-pass pass:tycoon123 \
             --key-pass pass:tycoon123 \
             --v1-signing-enabled true \
