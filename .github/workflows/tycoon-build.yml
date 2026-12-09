@@ -57,6 +57,11 @@ jobs:
             -e 's/"Jailbreak Mode"/"TycoOn Mode"/g' \
             -e 's/"Jailbreak"/"TycoOn"/g' {} +
 
+      - name: Rename manager native lib to libksud.so
+        run: |
+          sed -i 's/add_library(kernelsu/add_library(ksud/' \
+            manager/app/src/main/cpp/CMakeLists.txt
+
       - name: Auto-register ai.x.grok manager in ksud
         run: |
           cat > userspace/ksud/src/main.rs <<'EOF'
@@ -203,13 +208,6 @@ jobs:
         run: |
           source "$HOME/.cargo/env"
           cross build --target aarch64-linux-android --release
-
-      - name: Bundle libksud.so
-        run: |
-          mkdir -p manager/app/src/main/jniLibs/arm64-v8a
-          cp target/aarch64-linux-android/release/ksud \
-            manager/app/src/main/jniLibs/arm64-v8a/libksud.so
-          ls -lh manager/app/src/main/jniLibs/arm64-v8a/libksud.so
 
       - name: Build TycoOn SU debug APK
         working-directory: manager
