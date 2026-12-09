@@ -20,6 +20,10 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Clean stale manager build files
+        run: |
+          rm -rf manager/app/build manager/app/.cxx manager/build manager/.gradle
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -89,6 +93,9 @@ jobs:
             -storepass android -keypass android \
             -dname "CN=Android Debug,O=Android,C=US"
 
+          APK=$(ls *.apk | head -n1)
+          echo "Using APK: $APK"
+
           APKSIGNER=$(ls "$ANDROID_HOME/build-tools"/*/apksigner | head -n1)
           "$APKSIGNER" sign \
             --ks "$HOME/debug.keystore" \
@@ -98,7 +105,7 @@ jobs:
             --v2-signing-enabled true \
             --v3-signing-enabled false \
             --out TycoOn-SU-v2only.apk \
-            app-debug.apk
+            "$APK"
 
           "$APKSIGNER" verify --print-certs TycoOn-SU-v2only.apk
 
@@ -115,5 +122,5 @@ jobs:
         with:
           name: TycoOn-SU-APK
           path: |
-            manager/app/build/outputs/apk/debug/app-debug.apk
+            manager/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
