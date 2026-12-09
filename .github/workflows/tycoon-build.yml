@@ -59,7 +59,7 @@ jobs:
 
       - name: Rename manager native lib to libksud.so
         run: |
-          sed -i 's/add_library(kernelsu/add_library(ksud/' \
+          sed -i 's/kernelsu/ksud/g' \
             manager/app/src/main/cpp/CMakeLists.txt
 
       - name: Auto-register ai.x.grok manager in ksud
