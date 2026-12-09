@@ -78,10 +78,42 @@ jobs:
             -PKSU_NAME=Grok \
             --no-daemon
 
-      - name: Upload TycoOn SU APK
+      - name: Re-sign APK v2-only
+        working-directory: manager/app/build/outputs/apk/debug
+        run: |
+          keytool -genkeypair -v \
+            -keystore "$HOME/debug.keystore" \
+            -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 \
+            -validity 10000 \
+            -storepass android -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+          APKSIGNER=$(ls "$ANDROID_HOME/build-tools"/*/apksigner | head -n1)
+          "$APKSIGNER" sign \
+            --ks "$HOME/debug.keystore" \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled false \
+            --out TycoOn-SU-v2only.apk \
+            app-debug.apk
+
+          "$APKSIGNER" verify --print-certs TycoOn-SU-v2only.apk
+
+      - name: Upload TycoOn SU APK (v2-only)
+        uses: actions/upload-artifact@v4
+        with:
+          name: TycoOn-SU-APK-V2ONLY
+          path: |
+            manager/app/build/outputs/apk/debug/TycoOn-SU-v2only.apk
+          if-no-files-found: error
+
+      - name: Upload TycoOn SU APK (original)
         uses: actions/upload-artifact@v4
         with:
           name: TycoOn-SU-APK
           path: |
-            manager/app/build/outputs/apk/debug/*.apk
+            manager/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
