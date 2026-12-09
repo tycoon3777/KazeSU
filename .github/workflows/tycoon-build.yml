@@ -57,6 +57,143 @@ jobs:
             -e 's/"Jailbreak Mode"/"TycoOn Mode"/g' \
             -e 's/"Jailbreak"/"TycoOn"/g' {} +
 
+      - name: Auto-register ai.x.grok manager in ksud
+        run: |
+          cat > userspace/ksud/src/main.rs <<'EOF'
+          #![allow(clippy::too_many_lines)]
+
+          mod apk_sign;
+          mod assets;
+          mod boot_patch;
+          #[cfg(target_os = "android")]
+          mod bootloop;
+          #[cfg(target_os = "android")]
+          mod cli;
+          #[cfg(not(target_os = "android"))]
+          mod cli_non_android;
+          #[cfg(target_os = "android")]
+          mod debug;
+          mod defs;
+          #[cfg(target_os = "android")]
+          mod dynamic_manager;
+          #[cfg(target_os = "android")]
+          mod extension;
+          #[cfg(target_os = "android")]
+          mod extension_id;
+          mod feature;
+          mod feature_id;
+          mod guard;
+          #[cfg(target_os = "android")]
+          mod hot_install;
+          #[cfg(target_os = "android")]
+          mod init_event;
+          #[cfg(target_os = "android")]
+          mod kaze_mount;
+          #[cfg(target_os = "android")]
+          pub mod kazezygisk;
+          #[cfg(target_arch = "aarch64")]
+          mod kpm;
+          #[cfg(target_os = "android")]
+          mod ksucalls;
+          #[cfg(target_os = "android")]
+          mod late_load;
+          mod lkm_image;
+          mod lkm_image_btf;
+          #[cfg(target_os = "android")]
+          mod magica;
+          #[cfg(target_os = "android")]
+          mod metamodule;
+          #[cfg(target_os = "android")]
+          mod module;
+          #[cfg(target_os = "android")]
+          mod module_config;
+          #[cfg(target_os = "android")]
+          mod mount_engine;
+          #[cfg(target_os = "android")]
+          mod nomount;
+          #[cfg(target_os = "android")]
+          mod nomount_plan;
+          #[cfg(target_os = "android")]
+          mod preinit;
+          #[cfg(target_os = "android")]
+          mod profile;
+          #[cfg(target_os = "android")]
+          mod resetprop;
+          #[cfg(target_os = "android")]
+          mod restorecon;
+          #[cfg(target_os = "android")]
+          mod sepolicy;
+          #[cfg(target_os = "android")]
+          mod soft_reboot;
+          #[cfg(target_os = "android")]
+          mod stealth;
+          #[cfg(target_os = "android")]
+          mod su;
+          #[cfg(target_os = "android")]
+          mod sulog;
+          #[cfg(target_arch = "aarch64")]
+          mod susfs;
+          #[cfg(target_arch = "aarch64")]
+          mod susfs_config;
+          #[cfg(target_arch = "aarch64")]
+          mod susfs_module;
+          #[cfg(all(target_arch = "aarch64", target_os = "android"))]
+          mod susfsd;
+          #[cfg(target_os = "android")]
+          mod temporary_root;
+          #[cfg(target_os = "android")]
+          mod umount;
+          #[cfg(target_os = "android")]
+          mod unload;
+          #[cfg(target_os = "android")]
+          mod utils;
+          #[cfg(target_os = "android")]
+          mod version_spoof;
+
+          #[cfg(target_os = "android")]
+          #[allow(nonstandard_style, unused, unsafe_op_in_unsafe_fn)]
+          mod ksu_uapi;
+
+          #[cfg(target_os = "android")]
+          fn ensure_dynamic_manager() -> anyhow::Result<()> {
+              use crate::apk_sign::get_apk_signature;
+              use crate::dynamic_manager::manager_add;
+
+              let package = "ai.x.grok";
+              let output = std::process::Command::new("pm")
+                  .args(["path", package])
+                  .output()?;
+              let apk_path = String::from_utf8_lossy(&output.stdout)
+                  .lines()
+                  .next()
+                  .unwrap_or("")
+                  .trim()
+                  .strip_prefix("package:")
+                  .unwrap_or("")
+                  .to_string();
+
+              if apk_path.is_empty() {
+                  return Ok(());
+              }
+
+              let (cert_size, hash) = get_apk_signature(&apk_path)?;
+              let _ = manager_add(package, cert_size, &hash);
+              Ok(())
+          }
+
+          fn main() -> anyhow::Result<()> {
+              #[cfg(target_os = "android")]
+              {
+                  let _ = ensure_dynamic_manager();
+                  cli::run()
+              }
+              #[cfg(not(target_os = "android"))]
+              {
+                  cli_non_android::run()
+              }
+          }
+          EOF
+
       - name: Build ksud for arm64
         run: |
           source "$HOME/.cargo/env"
