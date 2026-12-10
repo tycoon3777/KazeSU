@@ -96,6 +96,13 @@ jobs:
             -e 's/"Jailbreak Mode"/"TycoOn Mode"/g' \
             -e 's/"Jailbreak"/"TycoOn"/g' {} +
 
+      - name: Prepare uapi headers for kernel build
+        run: |
+          if [ -d uapi ] && [ ! -d kernel/uapi ]; then
+            cp -r uapi kernel/uapi
+          fi
+          ls -la kernel/uapi | head -20
+
       - name: Install DDK (Ylarod)
         run: |
           sudo curl -fsSL https://raw.githubusercontent.com/Ylarod/ddk/main/scripts/ddk -o /usr/local/bin/ddk
