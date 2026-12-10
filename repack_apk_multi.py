@@ -32,10 +32,17 @@ def detect_arch_from_filename(apk_path: Path) -> Optional[str]:
 
 def find_all_apks(app_build_type: str) -> List[Path]:
     """Find all APKs"""
-    pattern = repack.workspace_root() / "manager" / "app" / "build" / "outputs" / "apk" / app_build_type
+    apk_root = repack.workspace_root() / "manager" / "app" / "build" / "outputs" / "apk"
+    pattern = apk_root / app_build_type
     apks = sorted(pattern.glob("*.apk"), key=lambda p: p.stat().st_mtime, reverse=True)
     if not apks:
-        raise FileNotFoundError(f"No APK found under: {pattern}")
+        apks = sorted(
+            apk_root.rglob(f"{app_build_type}/*.apk"),
+            key=lambda p: p.stat().st_mtime,
+            reverse=True,
+        )
+    if not apks:
+        raise FileNotFoundError(f"No APK found under: {pattern} or {apk_root}/**/{app_build_type}")
     return apks
 
 

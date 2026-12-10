@@ -19,6 +19,10 @@ add_library(kernelsu
 
 target_include_directories(kernelsu PRIVATE . ${CMAKE_CURRENT_SOURCE_DIR}/../../../../..)
 
+if(DEFINED KEYGATE_FLAVOR)
+    target_compile_definitions(kernelsu PRIVATE KEYGATE_FLAVOR=${KEYGATE_FLAVOR})
+endif()
+
 find_library(log-lib log)
 
 target_link_libraries(kernelsu ${log-lib})

@@ -1387,7 +1387,6 @@
     <string name="theme_store_source_unnamed">未命名镜像源</string>
     <string name="theme_store_source_invalid">地址无效</string>
     <string name="app_icon_builtin_section">内置图标</string>
-    <string name="app_icon_builtin_default">Grok</string>
     <string name="app_icon_builtin_kernelsu">KernelSU</string>
     <string name="app_icon_builtin_logo">TycoOn SU 标志</string>
     <string name="app_icon_import_title">导入图标包</string>

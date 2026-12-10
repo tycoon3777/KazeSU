@@ -1,4 +1,5 @@
 #include "keygate.h"
+#include "keygate_flavors.h"
 
 #include <cctype>
 #include <cstdio>
@@ -10,21 +11,6 @@
 #include <unistd.h>
 
 namespace {
-
-// Obfuscated Ed25519 public key (unmasked only at verification time)
-static const uint8_t kPubMask[32] = {
-    0x5a, 0xa3, 0xec, 0x35, 0x7e, 0xc7, 0x10, 0x59,
-    0xa2, 0xeb, 0x34, 0x7d, 0xc6, 0x0f, 0x58, 0xa1,
-    0xea, 0x33, 0x7c, 0xc5, 0x0e, 0x57, 0xa0, 0xe9,
-    0x32, 0x7b, 0xc4, 0x0d, 0x56, 0x9f, 0xe8, 0x31
-};
-
-static const uint8_t kPubXored[32] = {
-    0x80, 0x8b, 0x25, 0xf6, 0x94, 0x05, 0xa8, 0x1e,
-    0xf4, 0x54, 0x7d, 0x18, 0xd2, 0x4f, 0xfd, 0xae,
-    0xbb, 0x62, 0x55, 0xcb, 0x13, 0x90, 0xaa, 0xa4,
-    0x63, 0xb8, 0xeb, 0xfb, 0x9c, 0x55, 0x32, 0x73
-};
 
 static bool g_unlocked = false;
 static int64_t g_expiry = 0;
@@ -551,7 +537,7 @@ static int verify_token_internal(const char *android_id, const char *key_str, in
         ++key_str;
     }
 
-    const char *prefix = "TYCOON1.";
+    const char *prefix = "TYCOON2.";
     if (strncmp(key_str, prefix, 8) != 0) {
         return KEYGATE_ERR_INVALID_FORMAT;
     }
@@ -583,31 +569,38 @@ static int verify_token_internal(const char *android_id, const char *key_str, in
         return KEYGATE_ERR_BAD_SIGNATURE;
     }
 
-    // Parse payload: v1|<HWID>|<EXPIRY>|<NONCE>
+    // Parse payload: v2|<APP_ID>|<HWID>|<EXPIRY>|<NONCE>
     char copy[256];
     memcpy(copy, payload, (size_t)payload_len + 1);
-    char *s1 = strchr(copy, '|');
-    if (!s1) return KEYGATE_ERR_INVALID_FORMAT;
-    *s1++ = '\0';
-    if (strcmp(copy, "v1") != 0) return KEYGATE_ERR_INVALID_FORMAT;
+    char *s_app = strchr(copy, '|');
+    if (!s_app) return KEYGATE_ERR_INVALID_FORMAT;
+    *s_app++ = '\0';
+    if (strcmp(copy, "v2") != 0) return KEYGATE_ERR_INVALID_FORMAT;
 
-    char *s2 = strchr(s1, '|');
-    if (!s2) return KEYGATE_ERR_INVALID_FORMAT;
-    *s2++ = '\0';
+    char *s_hwid = strchr(s_app, '|');
+    if (!s_hwid) return KEYGATE_ERR_INVALID_FORMAT;
+    *s_hwid++ = '\0';
+    if (strcmp(s_app, kExpectedAppId) != 0) {
+        return KEYGATE_ERR_APP_MISMATCH;
+    }
 
-    char *s3 = strchr(s2, '|');
-    if (!s3) return KEYGATE_ERR_INVALID_FORMAT;
-    *s3++ = '\0';
+    char *s_exp = strchr(s_hwid, '|');
+    if (!s_exp) return KEYGATE_ERR_INVALID_FORMAT;
+    *s_exp++ = '\0';
+
+    char *s_nonce = strchr(s_exp, '|');
+    if (!s_nonce) return KEYGATE_ERR_INVALID_FORMAT;
+    *s_nonce++ = '\0';
 
     char local_hwid[32];
     keygate_compute_hwid(android_id, local_hwid, sizeof(local_hwid));
-    if (strcmp(s1, local_hwid) != 0) {
+    if (strcmp(s_hwid, local_hwid) != 0) {
         return KEYGATE_ERR_HWID_MISMATCH;
     }
 
     char *endptr = nullptr;
-    int64_t expiry = strtoll(s2, &endptr, 10);
-    if (endptr == s2 || *endptr != '\0' || expiry < 0) {
+    int64_t expiry = strtoll(s_exp, &endptr, 10);
+    if (endptr == s_exp || *endptr != '\0' || expiry < 0) {
         return KEYGATE_ERR_INVALID_FORMAT;
     }
     if (expiry > 0) {

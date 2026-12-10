@@ -9,6 +9,7 @@ enum KeyGateResult : int {
     KEYGATE_ERR_HWID_MISMATCH = 3,
     KEYGATE_ERR_EXPIRED = 4,
     KEYGATE_ERR_STORAGE = 5,
+    KEYGATE_ERR_APP_MISMATCH = 6,
 };
 
 void keygate_compute_hwid(const char *android_id, char *out_hwid, int out_len);

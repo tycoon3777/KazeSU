@@ -63,12 +63,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
+import com.kazesu.manager.BuildConfig
 import com.kazesu.manager.Natives
 import com.kazesu.manager.R
 import java.text.SimpleDateFormat
@@ -77,11 +79,12 @@ import java.util.Locale
 
 enum class KeyGateResultCode(val code: Int, val message: String) {
     OK(0, "Device verified and unlocked."),
-    INVALID_FORMAT(1, "Invalid license key format. Expected TYCOON1.<payload>.<signature>."),
-    BAD_SIGNATURE(2, "Cryptographic signature verification failed."),
+    INVALID_FORMAT(1, "Invalid license key format. Expected TYCOON2.<payload>.<signature>."),
+    BAD_SIGNATURE(2, "Cryptographic signature verification failed — invalid key for this app."),
     HWID_MISMATCH(3, "Hardware ID mismatch — this key is bound to another device."),
     EXPIRED(4, "This license key has expired."),
     STORAGE_ERROR(5, "Failed to persist license on device."),
+    APP_MISMATCH(6, "App mismatch — this key belongs to another manager package."),
     ;
 
     companion object {
@@ -255,6 +258,7 @@ fun KeyGateScreen(
                         }
                     }
 
+                    val currentAppName = stringResource(R.string.app_name)
                     Column {
                         Text(
                             text = "TycoOn SU KeyGate",
@@ -266,6 +270,14 @@ fun KeyGateScreen(
                             text = "Single-Device Hardware-Bound Root Activation",
                             color = Color.White.copy(alpha = 0.78f),
                             fontSize = 12.sp,
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "App: $currentAppName • ${BuildConfig.APPLICATION_ID}",
+                            color = AccentLight.copy(alpha = 0.92f),
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.SemiBold,
                         )
                     }
                 }
@@ -397,7 +409,7 @@ fun KeyGateScreen(
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = {
                             Text(
-                                "Paste TYCOON1.xxxx.yyyy key here",
+                                "Paste TYCOON2.xxxx.yyyy key here",
                                 color = TextMuted.copy(alpha = 0.65f),
                                 fontSize = 13.sp,
                             )

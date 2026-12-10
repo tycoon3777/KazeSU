@@ -284,7 +284,7 @@ private fun StatusCard(
     state: HomeUiState,
     actions: HomeActions,
 ) {
-    val ksuActive = state.ksuVersion != null || state.isRootAvailable
+    val ksuActive = state.isRootAvailable
     val onClick = {
         if (!state.isLateLoadMode) {
             actions.onInstallClick()

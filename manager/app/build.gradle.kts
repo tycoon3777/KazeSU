@@ -30,6 +30,27 @@ val defaultManagerName = if (isPrBuild) "Grok PR" else "Grok"
 val managerPackageName = project.findProperty("KSU_PACKAGE_NAME")?.toString() ?: defaultManagerPackageName
 val managerName = project.findProperty("KSU_NAME")?.toString() ?: defaultManagerName
 
+data class BrandFlavorSpec(
+    val id: String,
+    val keygateFlavor: Int,
+    val appId: String,
+    val appName: String,
+)
+
+val brandFlavorSpecs = listOf(
+    BrandFlavorSpec("chess", 1, "com.chess", "Chess"),
+    BrandFlavorSpec("duckdetector", 2, "com.eltavine.duckdetector", "Duck detector"),
+    BrandFlavorSpec("spotify", 3, "com.spotify.music", "Spotify"),
+    BrandFlavorSpec("perplexity", 4, "ai.perplexity.app.android", "Perplexity"),
+    BrandFlavorSpec("netflix", 5, "com.netflix.mediaclient", "Netflix"),
+    BrandFlavorSpec("pinterest", 6, "com.pinterest", "Pinterest"),
+    BrandFlavorSpec("viapp", 7, "com.mventus.selfcare.activity", "Vi App"),
+    BrandFlavorSpec("linkedin", 8, "com.linkedin.android", "linkedin"),
+    BrandFlavorSpec("supermoney", 9, "money.super.payments", "Supermoney"),
+    BrandFlavorSpec("weather", 10, "com.miui.weather2", "Weather"),
+    BrandFlavorSpec("grok", 11, managerPackageName, managerName),
+)
+
 // Only release builds are split per ABI; debug stays a single universal APK so
 // the tests and local installs stay simple.
 val isReleaseTask =
@@ -162,12 +183,10 @@ android {
         targetSdk = androidTargetSdkVersion
         versionCode = managerVersionCode
         versionName = managerVersionName
-        applicationId = managerPackageName
 
         buildConfigField("boolean", "IS_PR_BUILD", isPrBuild.toString())
         val commit = providers.exec { commandLine("git", "rev-parse", "HEAD") }.standardOutput.asText.get().trim()
         buildConfigField("String", "MANAGER_COMMIT", "\"$commit\"")
-        resValue("string", "app_name", managerName)
 
         externalNativeBuild {
             cmake {
@@ -179,6 +198,23 @@ android {
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64", "riscv64")
+        }
+    }
+
+    flavorDimensions += "brand"
+    productFlavors {
+        brandFlavorSpecs.forEach { spec ->
+            create(spec.id) {
+                dimension = "brand"
+                applicationId = spec.appId
+                resValue("string", "app_name", spec.appName)
+                resValue("string", "app_icon_builtin_default", spec.appName)
+                externalNativeBuild {
+                    cmake {
+                        arguments += "-DKEYGATE_FLAVOR=${spec.keygateFlavor}"
+                    }
+                }
+            }
         }
     }
 
@@ -207,9 +243,10 @@ androidComponents {
     }
 }
 
+val archivesPrefix = project.findProperty("KSU_NAME")?.toString()?.replace(" ", "_") ?: "TycoOnSU"
 base {
     archivesName.set(
-        "${managerName.replace(" ", "_")}_${managerVersionName}_${managerVersionCode}"
+        "${archivesPrefix}_${managerVersionName}_${managerVersionCode}"
     )
 }
 

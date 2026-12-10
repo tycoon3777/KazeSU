@@ -162,13 +162,39 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - manager_type: "spoofed"
+          - flavor: "chess"
+            task_flavor: "Chess"
             build_type: "release"
-
-          - manager_type: "normal"
+          - flavor: "duckdetector"
+            task_flavor: "Duckdetector"
             build_type: "release"
-          - manager_type: "normal"
-            build_type: "debug"
+          - flavor: "spotify"
+            task_flavor: "Spotify"
+            build_type: "release"
+          - flavor: "perplexity"
+            task_flavor: "Perplexity"
+            build_type: "release"
+          - flavor: "netflix"
+            task_flavor: "Netflix"
+            build_type: "release"
+          - flavor: "pinterest"
+            task_flavor: "Pinterest"
+            build_type: "release"
+          - flavor: "viapp"
+            task_flavor: "Viapp"
+            build_type: "release"
+          - flavor: "linkedin"
+            task_flavor: "Linkedin"
+            build_type: "release"
+          - flavor: "supermoney"
+            task_flavor: "Supermoney"
+            build_type: "release"
+          - flavor: "weather"
+            task_flavor: "Weather"
+            build_type: "release"
+          - flavor: "grok"
+            task_flavor: "Grok"
+            build_type: "release"
     defaults:
       run:
         working-directory: ./manager
@@ -191,11 +217,7 @@ jobs:
       - name: Determine manager variant
         id: determine
         run: |
-          if [ "${{ matrix.manager_type }}" == "spoofed" ]; then
-            echo "title=Spoofed-Manager" >> $GITHUB_OUTPUT
-          else
-            echo "title=Manager" >> $GITHUB_OUTPUT
-          fi
+          echo "title=Manager-${{ matrix.flavor }}" >> $GITHUB_OUTPUT
 
       - name: Write key
         env:
@@ -232,48 +254,38 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      # The distributed-upload suites drive real loopback HTTP servers with
-      # sub-second timeouts and are flaky on shared runners. Keep the job
-      # informative: a red test step must not block the release.
       - name: Run unit tests
-        if: matrix.manager_type == 'normal' && matrix.build_type == 'debug'
+        if: matrix.flavor == 'grok'
         continue-on-error: true
-        run: ./gradlew testDebugUnitTest
+        run: ./gradlew testGrokDebugUnitTest
 
       - name: Build APK
         run: |
           export BUILD_EXTRA_ARGS=""
-          if [ "${{ matrix.manager_type }}" == "spoofed" ]; then
-            export KSU_PACKAGE_NAME="${{ needs.prepare.outputs.spoofed_package_name }}"
-            export BUILD_EXTRA_ARGS="-PKSU_PACKAGE_NAME=$KSU_PACKAGE_NAME -PIS_SPOOFED_BUILD=true"
-          elif [ "${{ github.event_name }}" == "pull_request" ]; then
-            export KSU_PACKAGE_NAME="ai.x.grok.pr${{github.event.pull_request.number}}"
-            export BUILD_EXTRA_ARGS="-PKSU_PACKAGE_NAME=$KSU_PACKAGE_NAME"
-          elif [ "${{ github.ref_type }}" != "tag" ] && [ "${{ github.ref_name }}" != "main" ]; then
-            export KSU_PACKAGE_NAME="ai.x.grok.dev"
-            export KSU_NAME="Grok-DEV"
-            export BUILD_EXTRA_ARGS="-PKSU_PACKAGE_NAME=$KSU_PACKAGE_NAME -PKSU_NAME=$KSU_NAME"
+          if [ "${{ matrix.flavor }}" == "grok" ]; then
+            if [ "${{ github.event_name }}" == "pull_request" ]; then
+              export KSU_PACKAGE_NAME="ai.x.grok.pr${{github.event.pull_request.number}}"
+              export BUILD_EXTRA_ARGS="-PKSU_PACKAGE_NAME=$KSU_PACKAGE_NAME -PIS_PR_BUILD=true"
+            elif [ "${{ github.ref_type }}" != "tag" ] && [ "${{ github.ref_name }}" != "main" ]; then
+              export KSU_PACKAGE_NAME="ai.x.grok.dev"
+              export KSU_NAME="Grok-DEV"
+              export BUILD_EXTRA_ARGS="-PKSU_PACKAGE_NAME=$KSU_PACKAGE_NAME -PKSU_NAME=$KSU_NAME"
+            fi
           fi
 
-          if [ "${{ github.event_name }}" == "pull_request" ]; then
-            ./gradlew assemble${{ matrix.build_type }} -Pcommit=${{ steps.commit.outputs.COMMIT_SHA }} -PIS_PR_BUILD=true $BUILD_EXTRA_ARGS
-          else
-            ./gradlew assemble${{ matrix.build_type }} -Pcommit=${{ steps.commit.outputs.COMMIT_SHA }} $BUILD_EXTRA_ARGS
-          fi
+          ./gradlew assemble${{ matrix.task_flavor }}Release -Pcommit=${{ steps.commit.outputs.COMMIT_SHA }} $BUILD_EXTRA_ARGS
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.determine.outputs.title }}-gradle-${{ matrix.build_type }}
-          path: |
-            manager/app/build/outputs/apk/release/*.apk
-            manager/app/build/outputs/apk/debug/*.apk
+          path: manager/app/build/outputs/apk/${{ matrix.flavor }}/${{ matrix.build_type }}/*.apk
 
       - name: Upload mappings
         uses: actions/upload-artifact@v7
         with:
           name: "${{ steps.determine.outputs.title }}-mappings"
-          path: "manager/app/build/outputs/mapping/release/"
+          path: "manager/app/build/outputs/mapping/${{ matrix.flavor }}Release/"
           if-no-files-found: ignore
 
   repack-manager:
@@ -283,13 +295,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - manager_type: "spoofed"
-            build_type: "release"
-          - manager_type: "normal"
-            build_type: "release"
-          - manager_type: "normal"
-            build_type: "debug"
+        flavor:
+          - "chess"
+          - "duckdetector"
+          - "spotify"
+          - "perplexity"
+          - "netflix"
+          - "pinterest"
+          - "viapp"
+          - "linkedin"
+          - "supermoney"
+          - "weather"
+          - "grok"
+        build_type: ["release"]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -299,11 +317,7 @@ jobs:
       - name: Determine manager variant
         id: determine
         run: |
-          if [ "${{ matrix.manager_type }}" == "spoofed" ]; then
-            echo "title=Spoofed-Manager" >> $GITHUB_OUTPUT
-          else
-            echo "title=Manager" >> $GITHUB_OUTPUT
-          fi
+          echo "title=Manager-${{ matrix.flavor }}" >> $GITHUB_OUTPUT
 
       - name: Download artifact
         uses: actions/download-artifact@v8
