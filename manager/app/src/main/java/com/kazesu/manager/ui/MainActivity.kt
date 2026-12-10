@@ -118,6 +118,8 @@ import com.kazesu.manager.ui.screen.executemoduleaction.ExecuteModuleActionScree
 import com.kazesu.manager.ui.screen.flash.FlashScreen
 import com.kazesu.manager.ui.screen.home.HomePager
 import com.kazesu.manager.ui.screen.install.InstallScreen
+import com.kazesu.manager.ui.screen.keygate.KeyGateManager
+import com.kazesu.manager.ui.screen.keygate.KeyGateScreen
 import com.kazesu.manager.ui.screen.kazemount.KazeMountScreen
 import com.kazesu.manager.ui.screen.kernelmodules.KernelModulesScreen
 import com.kazesu.manager.ui.screen.kpm.KpmScreen
@@ -193,12 +195,14 @@ class MainActivity : ComponentActivity() {
             ThemeTrialManager.cleanupOrphan(this)
         }
 
+        val initialUnlocked = KeyGateManager.initAndCheck(this)
         val isManager = Natives.isManager
-        if (isManager && Natives.kernelUAPIVersion == Natives.managerUAPIVersion) install()
+        if (initialUnlocked && isManager && Natives.kernelUAPIVersion == Natives.managerUAPIVersion) install()
 
         if (savedInstanceState == null) intent?.let { intentChannel.trySend(it) }
 
         setContent {
+            var isKeyGateUnlocked by remember { mutableStateOf(initialUnlocked) }
             val viewModel = viewModel<MainActivityViewModel>()
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             val selectedMainPage by viewModel.selectedMainPage.collectAsStateWithLifecycle()
@@ -208,6 +212,7 @@ class MainActivity : ComponentActivity() {
 
             // Pick up launcher wallpaper changes while the "use system wallpaper" option is on.
             LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                isKeyGateUnlocked = Natives.keygateIsUnlocked()
                 viewModel.refreshSystemWallpaper()
                 // Also covers a mode change that happened while the app was in the background.
                 viewModel.syncAdaptiveTheme(darkMode)
@@ -286,7 +291,9 @@ class MainActivity : ComponentActivity() {
                 LocalCustomTexts provides uiState.customTexts,
             ) {
                 KernelSUTheme(appSettings = themedAppSettings, uiMode = uiMode) {
-                    IntentDispatcher(intentChannel = intentChannel)
+                    if (isKeyGateUnlocked) {
+                        IntentDispatcher(intentChannel = intentChannel)
+                    }
                     val swipeDismiss = if (uiState.enableSwipeDismiss) {
                         if (LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) {
                             NavSwipeDirection.RightToLeft
@@ -540,14 +547,27 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
-                        when (uiMode) {
-                            UiMode.Material -> androidx.compose.material3.Scaffold(
-                                containerColor = if (hasCustomBackground) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer
-                            ) { navDisplay() }
+                        if (!isKeyGateUnlocked) {
+                            AiAssistantMaterialTheme {
+                                KeyGateScreen(
+                                    onUnlocked = {
+                                        isKeyGateUnlocked = Natives.keygateIsUnlocked()
+                                        if (isKeyGateUnlocked && Natives.isManager && Natives.kernelUAPIVersion == Natives.managerUAPIVersion) {
+                                            install()
+                                        }
+                                    }
+                                )
+                            }
+                        } else {
+                            when (uiMode) {
+                                UiMode.Material -> androidx.compose.material3.Scaffold(
+                                    containerColor = if (hasCustomBackground) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer
+                                ) { navDisplay() }
 
-                            UiMode.Miuix -> Scaffold(
-                                containerColor = if (hasCustomBackground) Color.Transparent else MiuixTheme.colorScheme.surface
-                            ) { navDisplay() }
+                                UiMode.Miuix -> Scaffold(
+                                    containerColor = if (hasCustomBackground) Color.Transparent else MiuixTheme.colorScheme.surface
+                                ) { navDisplay() }
+                            }
                         }
 
                         if (!splashDismissed) {

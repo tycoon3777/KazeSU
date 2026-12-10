@@ -14,6 +14,7 @@ add_library(kernelsu
         SHARED
         jni.cc
         ksu.cc
+        keygate.cc
         )
 
 target_include_directories(kernelsu PRIVATE . ${CMAKE_CURRENT_SOURCE_DIR}/../../../../..)

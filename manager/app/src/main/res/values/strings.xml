@@ -1860,7 +1860,7 @@
     <string name="builtin_zygisk_quarantine_hint">A quarantined module stays installed and enabled but is never injected.</string>
     <string name="builtin_zygisk_quarantine_empty">No module is quarantined</string>
     <string name="builtin_zygisk_quarantine_failed">Could not change the quarantine</string>
-    <string name="kernel_tuning">KazeTune</string>
+    <string name="kernel_tuning">TycoOn SU</string>
     <string name="kernel_tuning_tagline">Tune the kernel to your will</string>
     <string name="kernel_tuning_locked_title">Locked</string>
     <string name="kernel_tuning_locked_summary">Install TycoOn SU to unlock kernel tuning</string>

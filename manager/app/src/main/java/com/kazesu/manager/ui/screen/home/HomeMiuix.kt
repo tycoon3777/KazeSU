@@ -37,10 +37,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -48,6 +50,7 @@ import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
 import java.io.File
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -320,6 +323,7 @@ private fun ActiveStatusCard(
         isDark -> Color(0xFFB8E8C5)
         else -> Color(0xFF164A29)
     }
+    val usingDefaultTycoonBanner = state.homeCardImagePath.isEmpty()
     val workingMode = state.workingModeLabel.takeIf { it.isNotEmpty() }
 
     val cardImagePainter = state.homeCardImagePath.takeIf { it.isNotEmpty() }?.let { path ->
@@ -330,38 +334,33 @@ private fun ActiveStatusCard(
                 .build(),
             contentScale = ContentScale.Crop,
         )
-    }
+    } ?: painterResource(R.drawable.home_tycoon_banner)
 
     AppCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(CardDefaults.CornerRadius))
-            .then(
-                if (cardImagePainter != null) {
-                    Modifier.drawPainterCover(cardImagePainter)
-                } else {
-                    Modifier
-                }
-            ),
-        colors = CardDefaults.defaultColors(
-            color = if (cardImagePainter != null) {
-                Color.Transparent
-            } else {
-                backgroundAwareColor(
-                    when {
-                        isDynamicColor -> colorScheme.secondaryContainer
-                        isDark -> Color(0xFF1A3825)
-                        else -> Color(0xFFDFFAE4)
-                    }
+            .drawPainterCover(cardImagePainter)
+            .drawBehind {
+                drawRect(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color.Black.copy(alpha = 0.20f),
+                            Color.Black.copy(alpha = 0.62f),
+                        )
+                    )
                 )
-            }
+            },
+        colors = CardDefaults.defaultColors(
+            color = Color.Transparent,
+            contentColor = Color.White,
         ),
         onClick = onClick,
         showIndication = !state.isLateLoadMode,
         pressFeedbackType = PressFeedbackType.Tilt
     ) {
         BoxWithConstraints {
-            if (!(state.homeCardImagePath.isNotEmpty() && state.hideHomeCardDecoration)) {
+            if (!(usingDefaultTycoonBanner || (state.homeCardImagePath.isNotEmpty() && state.hideHomeCardDecoration))) {
                 Icon(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
@@ -425,6 +424,7 @@ private fun ActiveStatusCard(
                             text = customText(CustomTextKey.HOME_STATUS_WORKING),
                             fontSize = 36.sp,
                             fontWeight = FontWeight.Bold,
+                            color = Color.White,
                         )
                         val versionText = state.ksuVersion?.let { ver ->
                             stringResource(
@@ -436,7 +436,7 @@ private fun ActiveStatusCard(
                             text = versionText,
                             fontSize = 14.sp,
                             fontFamily = FontFamily.Monospace,
-                            color = colorScheme.onSurfaceVariantSummary,
+                            color = Color.White.copy(alpha = 0.86f),
                         )
                     }
                 }
@@ -697,9 +697,19 @@ private fun InfoCard(
         add(customText(CustomTextKey.HOME_INFO_DEVICE_MODEL) to systemInfo.deviceModel)
         add(customText(CustomTextKey.HOME_INFO_FINGERPRINT) to systemInfo.fingerprint)
     }
+    val licenseDisplay = if (androidx.compose.ui.platform.LocalInspectionMode.current) {
+        "Active · By TycoOn Builds"
+    } else {
+        runCatching {
+            val exp = Natives.keygateGetExpiry()
+            val expText = com.kazesu.manager.ui.screen.keygate.KeyGateManager.formatExpiry(exp)
+            "Active ($expText) · By TycoOn Builds"
+        }.getOrDefault("By TycoOn Builds")
+    }
     val securityRows = listOf(
         customText(CustomTextKey.HOME_INFO_SELINUX) to selinuxDisplay,
         customText(CustomTextKey.HOME_INFO_SECCOMP) to seccompDisplay,
+        "License" to licenseDisplay,
     )
 
     Column(

@@ -10,6 +10,7 @@
 #include <cstring>
 
 #include "ksu.h"
+#include "keygate.h"
 #include "logging.h"
 
 extern "C"
@@ -38,6 +39,9 @@ Java_com_kazesu_manager_Natives_getManagerUAPIVersion(JNIEnv *env, jobject) {
 extern "C"
 JNIEXPORT jint JNICALL
 Java_com_kazesu_manager_Natives_getSuperuserCount(JNIEnv *env, jobject) {
+    if (!keygate_is_unlocked()) {
+        return 0;
+    }
     struct ksu_new_get_allow_list_cmd cmd = {
         .count = 0
     };
@@ -90,6 +94,9 @@ Java_com_kazesu_manager_Natives_stealthState(JNIEnv *env, jclass clazz) {
 extern "C"
 JNIEXPORT jboolean JNICALL
 Java_com_kazesu_manager_Natives_stealthSet(JNIEnv *env, jclass clazz, jboolean enabled) {
+    if (!keygate_is_unlocked()) {
+        return false;
+    }
     return set_stealth_enabled(enabled);
 }
 
@@ -251,6 +258,9 @@ Java_com_kazesu_manager_Natives_getAppProfile(JNIEnv *env, jobject, jstring pkg,
 extern "C"
 JNIEXPORT jboolean JNICALL
 Java_com_kazesu_manager_Natives_setAppProfile(JNIEnv *env, jobject clazz, jobject profile) {
+    if (!keygate_is_unlocked()) {
+        return false;
+    }
     auto cls = env->FindClass("com/kazesu/manager/Natives$Profile");
 
     auto keyField = env->GetFieldID(cls, "name", "Ljava/lang/String;");
@@ -350,6 +360,7 @@ Java_com_kazesu_manager_Natives_isSuEnabled(JNIEnv *env, jobject thiz) {
 extern "C"
 JNIEXPORT jboolean JNICALL
 Java_com_kazesu_manager_Natives_setSuEnabled(JNIEnv *env, jobject thiz, jboolean enabled) {
+    if (!keygate_is_unlocked()) return false;
     return set_su_enabled(enabled);
 }
 
@@ -362,6 +373,7 @@ Java_com_kazesu_manager_Natives_isKernelUmountEnabled(JNIEnv *env, jobject thiz)
 extern "C"
 JNIEXPORT jboolean JNICALL
 Java_com_kazesu_manager_Natives_setKernelUmountEnabled(JNIEnv *env, jobject thiz, jboolean enabled) {
+    if (!keygate_is_unlocked()) return false;
     return set_kernel_umount_enabled(enabled);
 }
 
@@ -374,6 +386,7 @@ Java_com_kazesu_manager_Natives_isSelinuxHideEnabled(JNIEnv *env, jobject thiz) 
 extern "C"
 JNIEXPORT jint JNICALL
 Java_com_kazesu_manager_Natives_setSelinuxHideEnabled(JNIEnv *env, jobject thiz, jboolean enabled) {
+    if (!keygate_is_unlocked()) return -1;
     return set_selinux_hide_enabled(enabled);
 }
 
@@ -386,6 +399,7 @@ Java_com_kazesu_manager_Natives_isMountHideEnabled(JNIEnv *env, jobject thiz) {
 extern "C"
 JNIEXPORT jint JNICALL
 Java_com_kazesu_manager_Natives_setMountHideEnabled(JNIEnv *env, jobject thiz, jboolean enabled) {
+    if (!keygate_is_unlocked()) return -1;
     return set_mount_hide_enabled(enabled);
 }
 
@@ -398,6 +412,7 @@ Java_com_kazesu_manager_Natives_isAvcSpoofEnabled(JNIEnv *env, jobject thiz) {
 extern "C"
 JNIEXPORT jboolean JNICALL
 Java_com_kazesu_manager_Natives_setAvcSpoofEnabled(JNIEnv *env, jobject thiz, jboolean enabled) {
+    if (!keygate_is_unlocked()) return false;
     return set_avc_spoof_enabled(enabled) == 0;
 }
 
@@ -477,4 +492,58 @@ Java_com_kazesu_manager_Natives_getHookType(JNIEnv *env, jobject) {
         return env->NewStringUTF(hook_type);
     }
     return nullptr;
+}
+
+extern "C"
+JNIEXPORT jstring JNICALL
+Java_com_kazesu_manager_Natives_keygateGetHwid(JNIEnv *env, jobject, jstring android_id) {
+    const char *aid = android_id ? env->GetStringUTFChars(android_id, nullptr) : "";
+    char hwid[32] = {};
+    keygate_compute_hwid(aid, hwid, sizeof(hwid));
+    if (android_id) env->ReleaseStringUTFChars(android_id, aid);
+    return env->NewStringUTF(hwid);
+}
+
+extern "C"
+JNIEXPORT jint JNICALL
+Java_com_kazesu_manager_Natives_keygateInit(JNIEnv *env, jobject, jstring files_dir, jstring android_id) {
+    const char *dir = files_dir ? env->GetStringUTFChars(files_dir, nullptr) : "";
+    const char *aid = android_id ? env->GetStringUTFChars(android_id, nullptr) : "";
+    int rc = keygate_init(dir, aid);
+    if (files_dir) env->ReleaseStringUTFChars(files_dir, dir);
+    if (android_id) env->ReleaseStringUTFChars(android_id, aid);
+    return rc;
+}
+
+extern "C"
+JNIEXPORT jint JNICALL
+Java_com_kazesu_manager_Natives_keygateUnlock(JNIEnv *env, jobject, jstring files_dir, jstring android_id, jstring key) {
+    const char *dir = files_dir ? env->GetStringUTFChars(files_dir, nullptr) : "";
+    const char *aid = android_id ? env->GetStringUTFChars(android_id, nullptr) : "";
+    const char *k = key ? env->GetStringUTFChars(key, nullptr) : "";
+    int rc = keygate_unlock(dir, aid, k);
+    if (files_dir) env->ReleaseStringUTFChars(files_dir, dir);
+    if (android_id) env->ReleaseStringUTFChars(android_id, aid);
+    if (key) env->ReleaseStringUTFChars(key, k);
+    return rc;
+}
+
+extern "C"
+JNIEXPORT jboolean JNICALL
+Java_com_kazesu_manager_Natives_keygateIsUnlocked(JNIEnv *env, jobject) {
+    return keygate_is_unlocked();
+}
+
+extern "C"
+JNIEXPORT jlong JNICALL
+Java_com_kazesu_manager_Natives_keygateGetExpiry(JNIEnv *env, jobject) {
+    return static_cast<jlong>(keygate_get_expiry());
+}
+
+extern "C"
+JNIEXPORT void JNICALL
+Java_com_kazesu_manager_Natives_keygateClear(JNIEnv *env, jobject, jstring files_dir) {
+    const char *dir = files_dir ? env->GetStringUTFChars(files_dir, nullptr) : "";
+    keygate_clear(dir);
+    if (files_dir) env->ReleaseStringUTFChars(files_dir, dir);
 }

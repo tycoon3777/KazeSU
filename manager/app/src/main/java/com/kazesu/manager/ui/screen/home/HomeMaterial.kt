@@ -53,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -62,6 +63,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -279,7 +281,8 @@ private fun ActiveStatusCard(
     onClick: () -> Unit,
 ) {
     val containerColor = backgroundAwareColor(MaterialTheme.colorScheme.primary)
-    val contentColor = MaterialTheme.colorScheme.onPrimary
+    val usingDefaultTycoonBanner = state.homeCardImagePath.isEmpty()
+    val contentColor = if (usingDefaultTycoonBanner) Color.White else MaterialTheme.colorScheme.onPrimary
     val workingMode = state.workingModeLabel
 
     val cardImagePainter = state.homeCardImagePath.takeIf { it.isNotEmpty() }?.let { path ->
@@ -290,21 +293,25 @@ private fun ActiveStatusCard(
                 .build(),
             contentScale = ContentScale.Crop,
         )
-    }
+    } ?: painterResource(R.drawable.home_tycoon_banner)
 
-    val hideCardDecoration = state.homeCardImagePath.isNotEmpty() && state.hideHomeCardDecoration
+    val hideCardDecoration = usingDefaultTycoonBanner || (state.homeCardImagePath.isNotEmpty() && state.hideHomeCardDecoration)
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .clip(HeroShape)
-            .then(
-                if (cardImagePainter != null) {
-                    Modifier.drawPainterCover(cardImagePainter)
-                } else {
-                    Modifier
-                }
-            ),
-        color = if (cardImagePainter != null) Color.Transparent else containerColor,
+            .drawPainterCover(cardImagePainter)
+            .drawBehind {
+                drawRect(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color.Black.copy(alpha = 0.20f),
+                            Color.Black.copy(alpha = 0.62f),
+                        )
+                    )
+                )
+            },
+        color = Color.Transparent,
         contentColor = contentColor,
         shape = HeroShape,
         onClick = onClick,
@@ -708,9 +715,19 @@ private fun InfoCard(
         add(customText(CustomTextKey.HOME_INFO_DEVICE_MODEL) to systemInfo.deviceModel)
         add(customText(CustomTextKey.HOME_INFO_FINGERPRINT) to systemInfo.fingerprint)
     }
+    val licenseDisplay = if (androidx.compose.ui.platform.LocalInspectionMode.current) {
+        "Active · By TycoOn Builds"
+    } else {
+        runCatching {
+            val exp = Natives.keygateGetExpiry()
+            val expText = com.kazesu.manager.ui.screen.keygate.KeyGateManager.formatExpiry(exp)
+            "Active ($expText) · By TycoOn Builds"
+        }.getOrDefault("By TycoOn Builds")
+    }
     val securityRows = listOf(
         customText(CustomTextKey.HOME_INFO_SELINUX) to selinuxDisplay,
         customText(CustomTextKey.HOME_INFO_SECCOMP) to seccompDisplay,
+        "License" to licenseDisplay,
     )
 
     Column(
