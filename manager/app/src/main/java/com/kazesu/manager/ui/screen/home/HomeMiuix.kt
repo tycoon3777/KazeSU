@@ -281,18 +281,19 @@ private fun StatusCard(
     state: HomeUiState,
     actions: HomeActions,
 ) {
+    val ksuActive = state.ksuVersion != null || state.isRootAvailable
     val onClick = {
         if (!state.isLateLoadMode) {
             actions.onInstallClick()
         }
     }
     when {
-        state.ksuVersion != null && state.homeLayout == HomeLayout.IMMERSIVE -> ImmersiveStatusCardMiuix(
+        ksuActive && state.homeLayout == HomeLayout.IMMERSIVE -> ImmersiveStatusCardMiuix(
             state = state,
             onClick = onClick,
         )
 
-        state.ksuVersion != null -> ActiveStatusCard(state = state, onClick = onClick)
+        ksuActive -> ActiveStatusCard(state = state, onClick = onClick)
         else -> InactiveStatusCard(
             state = state,
             actions = actions,
@@ -389,6 +390,13 @@ private fun ActiveStatusCard(
                             backgroundColor = accentColor,
                         )
                     }
+                    if (!state.isManager && state.isRootAvailable) {
+                        StatusTag(
+                            label = "Compat",
+                            contentColor = tagContent,
+                            backgroundColor = tagBackground,
+                        )
+                    }
                     if (state.showCustomLkmBadge) {
                         StatusTag(
                             label = customText(CustomTextKey.HOME_TAG_LKM),
@@ -418,11 +426,14 @@ private fun ActiveStatusCard(
                             fontSize = 36.sp,
                             fontWeight = FontWeight.Bold,
                         )
-                        Text(
-                            text = stringResource(
+                        val versionText = state.ksuVersion?.let { ver ->
+                            stringResource(
                                 R.string.home_working_version,
-                                "${state.ksuVersion}-${state.kernelUAPIVersion}"
-                            ),
+                                "$ver-${state.kernelUAPIVersion ?: 0}"
+                            )
+                        } ?: "Root Active"
+                        Text(
+                            text = versionText,
                             fontSize = 14.sp,
                             fontFamily = FontFamily.Monospace,
                             color = colorScheme.onSurfaceVariantSummary,

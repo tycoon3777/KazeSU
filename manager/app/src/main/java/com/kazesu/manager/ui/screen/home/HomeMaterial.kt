@@ -253,7 +253,7 @@ private fun StatusCard(
     state: HomeUiState,
     actions: HomeActions,
 ) {
-    val ksuActive = state.ksuVersion != null
+    val ksuActive = state.ksuVersion != null || state.isRootAvailable
     val onClick = {
         if (!state.isLateLoadMode) {
             actions.onInstallClick()
@@ -334,6 +334,13 @@ private fun ActiveStatusCard(
                             backgroundColor = contentColor,
                         )
                     }
+                    if (!state.isManager && state.isRootAvailable) {
+                        StatusTag(
+                            label = "Compat",
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            backgroundColor = MaterialTheme.colorScheme.secondaryContainer,
+                        )
+                    }
                     if (state.showCustomLkmBadge) {
                         StatusTag(
                             label = customText(CustomTextKey.HOME_TAG_LKM),
@@ -363,8 +370,11 @@ private fun ActiveStatusCard(
                             style = MaterialTheme.typography.displaySmall,
                             fontWeight = FontWeight.Black,
                         )
+                        val versionText = state.ksuVersion?.let { ver ->
+                            stringResource(R.string.home_working_version, "$ver-${state.kernelUAPIVersion ?: 0}")
+                        } ?: "Root Active"
                         Text(
-                            text = stringResource(R.string.home_working_version, "${state.ksuVersion}-${state.kernelUAPIVersion}"),
+                            text = versionText,
                             style = MaterialTheme.typography.bodyMedium,
                             fontFamily = FontFamily.Monospace,
                         )

@@ -233,12 +233,17 @@ class HomeViewModel(
         }
     }
 
-    private fun loadCounts(lkmMode: Boolean?, preview: Boolean, modulesJson: String?): Triple<Int?, Int?, Int?> {
+    private fun loadCounts(
+        isManager: Boolean,
+        lkmMode: Boolean?,
+        preview: Boolean,
+        modulesJson: String?,
+    ): Triple<Int?, Int?, Int?> {
         // The allowlist and KPM live in the kernel; there is nothing to count without one.
-        val superuserCount = if (preview) null else runCatching { getSuperuserCount() }.getOrNull()
+        val superuserCount = if (!isManager || preview) null else runCatching { getSuperuserCount() }.getOrNull()
         val moduleCount = modulesJson?.let(::getHomeModuleCount)
         // KPM only exists on built-in kernels.
-        val kpmCount = if (preview || lkmMode == true) null else runCatching {
+        val kpmCount = if (!isManager || preview || lkmMode == true) null else runCatching {
             val version = getKpmVersion()
             if (version.isEmpty() || version.contains("Error", ignoreCase = true)) null else getKpmModuleCount()
         }.getOrNull()
@@ -247,27 +252,41 @@ class HomeViewModel(
 
     private suspend fun buildState(): HomeUiState {
         val kernelVersion = getKernelVersion()
-        val isManager = Natives.isManager
-        val ksuVersion = if (isManager) Natives.version else null
-        val kernelUAPIVersion = if (isManager) Natives.kernelUAPIVersion else null
-        val managerUAPIVersion = Natives.managerUAPIVersion
-        val lkmMode = ksuVersion?.let { if (kernelVersion.isGKI()) Natives.isLkmMode else null }
         val isRootAvailable = rootAvailable()
+        if (!Natives.isManager && isRootAvailable) {
+            com.kazesu.manager.ui.util.tryAutoAuthorizeDynamicManager()
+        }
+        val isManager = Natives.isManager
+        val rootKernelInfo = if (!isManager && isRootAvailable) {
+            com.kazesu.manager.ui.util.getKernelInfoViaRoot()
+        } else {
+            null
+        }
+        val ksuVersion = if (isManager) Natives.version else rootKernelInfo?.version
+        val kernelUAPIVersion = if (isManager) Natives.kernelUAPIVersion else rootKernelInfo?.uapiVersion
+        val managerUAPIVersion = Natives.managerUAPIVersion
+        val lkmMode = ksuVersion?.let {
+            if (kernelVersion.isGKI()) {
+                if (isManager) Natives.isLkmMode else rootKernelInfo?.lkm
+            } else {
+                null
+            }
+        }
         val managerVersion = getManagerVersion(ksuApp)
         val kernelFullVersion = if (isManager) Natives.getFullVersion() else null
-        val isPreviewMode = !isManager && isRootAvailable
+        val isPreviewMode = !isManager && isRootAvailable && ksuVersion == null
 
         currentCoroutineContext().ensureActive()
         // Only the module count comes from the module list now.
         val modulesJson = if (isRootAvailable) runCatching { listModules() }.getOrNull() else null
         currentCoroutineContext().ensureActive()
         val counts = if (isRootAvailable) {
-            loadCounts(lkmMode, isPreviewMode, modulesJson)
+            loadCounts(isManager, lkmMode, isPreviewMode, modulesJson)
         } else {
             Triple(null, null, null)
         }
         currentCoroutineContext().ensureActive()
-        val zygiskImplementation = if (isManager && isRootAvailable) {
+        val zygiskImplementation = if ((isManager || ksuVersion != null) && isRootAvailable) {
             formatZygiskImplementation(
                 info = getZygiskImplementationInfo(),
                 notInstalledText = ksuApp.getString(R.string.home_zygisk_not_installed),
@@ -289,10 +308,10 @@ class HomeViewModel(
             kernelVersion = kernelVersion,
             ksuVersion = ksuVersion,
             lkmMode = lkmMode,
-            isLkmBundled = lkmMode == true && Natives.isLkmBundled,
+            isLkmBundled = lkmMode == true && (if (isManager) Natives.isLkmBundled else rootKernelInfo?.bundled == true),
             isManager = isManager,
             isManagerPrBuild = BuildConfig.IS_PR_BUILD,
-            isKernelPrBuild = Natives.isPrBuild,
+            isKernelPrBuild = if (isManager) Natives.isPrBuild else (rootKernelInfo?.prBuild == true),
             requiresNewKernel = isManager && Natives.managerUAPIVersion > Natives.kernelUAPIVersion,
             requiresNewManager = isManager && Natives.managerUAPIVersion < Natives.kernelUAPIVersion,
             kernelUAPIVersion = kernelUAPIVersion,
@@ -303,7 +322,7 @@ class HomeViewModel(
             moduleCount = counts.second,
             kpmCount = counts.third,
             isSafeMode = Natives.isSafeMode,
-            isLateLoadMode = Natives.isLateLoadMode,
+            isLateLoadMode = if (isManager) Natives.isLateLoadMode else (rootKernelInfo?.lateLoad == true),
             checkUpdateEnabled = settingsRepo.checkUpdate,
             checkCiUpdateEnabled = settingsRepo.checkUpdate && settingsRepo.checkCiUpdate,
             customHomeTitle = settingsRepo.customHomeTitle,

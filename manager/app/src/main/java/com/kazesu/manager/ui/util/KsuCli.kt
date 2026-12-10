@@ -1581,6 +1581,64 @@ suspend fun addDynamicManager(packageName: String, signature: DynamicManagerSign
     runDynamicManagerCommand("manager", "add", packageName, signature.certSize.toString(), signature.hash)
 }
 
+data class RootKernelInfo(
+    val version: Int,
+    val uapiVersion: Int,
+    val lkm: Boolean,
+    val bundled: Boolean,
+    val lateLoad: Boolean,
+    val prBuild: Boolean,
+)
+
+suspend fun getKernelInfoViaRoot(): RootKernelInfo? = withContext(Dispatchers.IO) {
+    runCatching {
+        val shell = getRootShell()
+        if (!shell.isRoot) return@withContext null
+        val out = shell.newJob()
+            .add("${getKsuDaemonPath()} debug info")
+            .to(ArrayList<String>(), null)
+            .exec()
+            .out
+        if (out.isEmpty()) return@withContext null
+        val map = out.mapNotNull { line ->
+            val idx = line.indexOf(':')
+            if (idx <= 0) null else line.substring(0, idx).trim() to line.substring(idx + 1).trim()
+        }.toMap()
+        val version = map["version"]?.toIntOrNull() ?: return@withContext null
+        if (version <= 0) return@withContext null
+        RootKernelInfo(
+            version = version,
+            uapiVersion = map["uapi_version"]?.toIntOrNull() ?: 0,
+            lkm = map["lkm"]?.toBooleanStrictOrNull() ?: false,
+            bundled = map["bundled"]?.toBooleanStrictOrNull() ?: false,
+            lateLoad = map["late_load"]?.toBooleanStrictOrNull() ?: false,
+            prBuild = map["pr_build"]?.toBooleanStrictOrNull() ?: false,
+        )
+    }.getOrNull()
+}
+
+suspend fun tryAutoAuthorizeDynamicManager(): Boolean = withContext(Dispatchers.IO) {
+    runCatching {
+        if (Natives.isManager || !rootAvailable()) return@withContext false
+        val apkPath = ksuApp.applicationInfo.sourceDir ?: return@withContext false
+        val pkgName = BuildConfig.APPLICATION_ID
+        val sig = getDynamicManagerSignature(apkPath)
+        val state = getDynamicManagers()
+        val alreadyMatches = state.enabled && state.entries.any {
+            it.packageName == pkgName &&
+                it.certSize == sig.certSize &&
+                it.hash.equals(sig.hash, ignoreCase = true)
+        }
+        if (!alreadyMatches) {
+            if (!state.enabled) {
+                setDynamicManagersEnabled(true)
+            }
+            addDynamicManager(pkgName, sig)
+        }
+        true
+    }.getOrDefault(false)
+}
+
 data class ZygiskProcess(
     val name: String = "",
     val pid: Int = 0,

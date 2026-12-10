@@ -82,8 +82,8 @@ fun ImmersiveStatusCardMiuix(
         state.isSafeMode -> customText(CustomTextKey.HOME_TAG_SAFEMODE)
         else -> customText(CustomTextKey.HOME_STATUS_WORKING)
     }
-    val mode = state.workingModeLabel
-    val version = "${state.ksuVersion}-${state.kernelUAPIVersion}"
+    val mode = state.workingModeLabel.ifBlank { if (!state.isManager && state.isRootAvailable) "Compat" else "" }
+    val version = state.ksuVersion?.let { "$it-${state.kernelUAPIVersion ?: 0}" } ?: "Root Active"
     val meta = if (mode.isBlank()) version else "$mode · $version"
     val clickEnabled = !state.isLateLoadMode
     val bannerShape = RoundedCornerShape(HomeStatusStyle.BannerCorner)

@@ -3,14 +3,19 @@ on:
   workflow_call:
     inputs:
       expected_pr_build_size:
-        description: 'Second expected signature size (for PR builds)'
+        description: 'Expected manager signature size'
         required: false
         default: ''
         type: string
       expected_pr_build_hash:
-        description: 'Second expected signature hash (for PR builds)'
+        description: 'Expected manager signature hash'
         required: false
         default: ''
+        type: string
+      package_name:
+        description: 'Expected manager package name'
+        required: false
+        default: 'ai.x.grok'
         type: string
       hook:
         description: 'Kconfig hook flavor suffix (TRACEPOINT_HOOK or TAMPER_SYSCALL_TABLE)'
@@ -50,4 +55,5 @@ jobs:
       arch: ${{ matrix.arch }}
       expected_pr_build_size: ${{ inputs.expected_pr_build_size || '' }}
       expected_pr_build_hash: ${{ inputs.expected_pr_build_hash || '' }}
+      package_name: ${{ inputs.package_name || 'ai.x.grok' }}
       hook: ${{ inputs.hook || 'TRACEPOINT_HOOK' }}

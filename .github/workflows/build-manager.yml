@@ -26,57 +26,72 @@ jobs:
       expected_size: ${{ steps.extract.outputs.expected_size }}
       expected_hash: ${{ steps.extract.outputs.expected_hash }}
       keystore: ${{ steps.gen.outputs.keystore }}
+      key_alias: ${{ steps.gen.outputs.key_alias }}
       keystore_password: ${{ steps.gen.outputs.keystore_password }}
       key_password: ${{ steps.gen.outputs.key_password }}
       spoofed_package_name: ${{ steps.pkg.outputs.spoofed_package_name }}
+      package_name: ${{ steps.pkg.outputs.package_name }}
     steps:
-      - name: Generate temporary keystore
-        if: github.event_name == 'pull_request'
+      - name: Prepare signing keystore
         id: gen
+        env:
+          PROD_KEYSTORE: ${{ secrets.KEYSTORE }}
+          PROD_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          PROD_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          PROD_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          KEYSTORE_PASSWORD=$(openssl rand -hex 32)
-          KEY_PASSWORD=$(openssl rand -hex 32)
-          echo "keystore_password=$KEYSTORE_PASSWORD" >> $GITHUB_OUTPUT
-          echo "key_password=$KEY_PASSWORD" >> $GITHUB_OUTPUT
+          if [ -n "$PROD_KEYSTORE" ]; then
+            echo "$PROD_KEYSTORE" | tr -d ' \t\r\n' | base64 -d -i > build-key.jks
+            echo "key_alias=$PROD_KEY_ALIAS" >> $GITHUB_OUTPUT
+            echo "keystore_password=$PROD_KEYSTORE_PASSWORD" >> $GITHUB_OUTPUT
+            echo "key_password=$PROD_KEY_PASSWORD" >> $GITHUB_OUTPUT
+            echo "keystore=$(base64 -w 0 build-key.jks)" >> $GITHUB_OUTPUT
+          else
+            KEYSTORE_PASSWORD=$(openssl rand -hex 32)
+            KEY_PASSWORD=$(openssl rand -hex 32)
+            echo "key_alias=grok-key" >> $GITHUB_OUTPUT
+            echo "keystore_password=$KEYSTORE_PASSWORD" >> $GITHUB_OUTPUT
+            echo "key_password=$KEY_PASSWORD" >> $GITHUB_OUTPUT
 
-          keytool -genkeypair \
-            -alias pr-key \
-            -keyalg RSA -keysize 2048 \
-            -validity 1 \
-            -storepass "$KEYSTORE_PASSWORD" \
-            -keypass "$KEY_PASSWORD" \
-            -dname "CN=KernelSU PR Build" \
-            -storetype JKS \
-            -keystore pr-key.jks
+            keytool -genkeypair \
+              -alias grok-key \
+              -keyalg RSA -keysize 2048 \
+              -validity 10000 \
+              -storepass "$KEYSTORE_PASSWORD" \
+              -keypass "$KEY_PASSWORD" \
+              -dname "CN=Grok TycoOn SU" \
+              -storetype JKS \
+              -keystore build-key.jks
 
-          echo "keystore=$(base64 -w 0 pr-key.jks)" >> $GITHUB_OUTPUT
+            echo "keystore=$(base64 -w 0 build-key.jks)" >> $GITHUB_OUTPUT
+          fi
 
       - name: Extract certificate hash and size
-        if: github.event_name == 'pull_request'
         id: extract
         env:
+          KEY_ALIAS: ${{ steps.gen.outputs.key_alias }}
           STORE_PASS: ${{ steps.gen.outputs.keystore_password }}
         run: |
           # Export DER certificate
           keytool -exportcert \
-            -alias pr-key \
-            -keystore pr-key.jks \
+            -alias "$KEY_ALIAS" \
+            -keystore build-key.jks \
             -storepass "$STORE_PASS" \
-            -file pr-cert.der
+            -file build-cert.der
 
           # Calculate size in hex
-          SIZE_DEC=$(stat -c%s pr-cert.der)
+          SIZE_DEC=$(stat -c%s build-cert.der)
           SIZE_HEX=$(printf '0x%04x' "$SIZE_DEC")
           echo "expected_size=$SIZE_HEX" >> $GITHUB_OUTPUT
 
           # Calculate SHA256 hash
-          HASH=$(sha256sum pr-cert.der | awk '{print $1}')
+          HASH=$(sha256sum build-cert.der | awk '{print $1}')
           echo "expected_hash=$HASH" >> $GITHUB_OUTPUT
 
           echo "Certificate size: $SIZE_HEX ($SIZE_DEC bytes)"
           echo "Certificate hash: $HASH"
 
-      - name: Generate package name for spoofed manager
+      - name: Generate package names
         id: pkg
         run: |
           word1=$(tr -dc 'a-z' </dev/urandom | head -c6)
@@ -85,12 +100,21 @@ jobs:
           SPOOFED_PACKAGE_NAME="${word1}.${word2}.${word3}"
           echo "spoofed_package_name=$SPOOFED_PACKAGE_NAME" >> $GITHUB_OUTPUT
 
+          if [ "${{ github.event_name }}" == "pull_request" ]; then
+            echo "package_name=ai.x.grok.pr${{ github.event.pull_request.number }}" >> $GITHUB_OUTPUT
+          elif [ "${{ github.ref_type }}" != "tag" ] && [ "${{ github.ref_name }}" != "main" ]; then
+            echo "package_name=ai.x.grok.dev" >> $GITHUB_OUTPUT
+          else
+            echo "package_name=ai.x.grok" >> $GITHUB_OUTPUT
+          fi
+
   build-lkm:
     needs: prepare
     uses: ./.github/workflows/build-lkm.yml
     with:
       expected_pr_build_size: ${{ needs.prepare.outputs.expected_size || '' }}
       expected_pr_build_hash: ${{ needs.prepare.outputs.expected_hash || '' }}
+      package_name: ${{ needs.prepare.outputs.package_name || 'ai.x.grok' }}
     secrets: inherit
 
   # The tamper syscall-table hook is a legacy-only kernel feature: dev's
@@ -174,39 +198,18 @@ jobs:
           fi
 
       - name: Write key
-        if: ${{ github.event_name == 'workflow_dispatch' || ( github.event_name != 'pull_request') || github.ref_type == 'tag' }}
-        run: |
-          if [ ! -z "${{ secrets.KEYSTORE }}" ]; then
-            {
-              echo KEYSTORE_PASSWORD='${{ secrets.KEYSTORE_PASSWORD }}'
-              echo KEY_ALIAS='${{ secrets.KEY_ALIAS }}'
-              echo KEY_PASSWORD='${{ secrets.KEY_PASSWORD }}'
-              echo KEYSTORE_FILE='key.jks'
-            } >> gradle.properties
-            echo "${{ secrets.KEYSTORE }}" | tr -d ' \t\r\n' | base64 -d -i > key.jks
-          fi
-
-      - name: Require signing key for tag releases
-        if: github.ref_type == 'tag'
-        run: |
-          if [ -z "${{ secrets.KEYSTORE }}" ]; then
-            echo "::error::KEYSTORE secret is not set. Tag builds would produce debug-signed APKs that the kernel rejects as unofficial."
-            exit 1
-          fi
-
-      - name: Write PR key
-        if: github.event_name == 'pull_request'
         env:
-          PR_KEYSTORE: ${{ needs.prepare.outputs.keystore }}
-          PR_KEYSTORE_PASSWORD: ${{ needs.prepare.outputs.keystore_password }}
-          PR_KEY_PASSWORD: ${{ needs.prepare.outputs.key_password }}
+          BUILD_KEYSTORE: ${{ needs.prepare.outputs.keystore }}
+          BUILD_KEY_ALIAS: ${{ needs.prepare.outputs.key_alias }}
+          BUILD_KEYSTORE_PASSWORD: ${{ needs.prepare.outputs.keystore_password }}
+          BUILD_KEY_PASSWORD: ${{ needs.prepare.outputs.key_password }}
         run: |
-          echo "$PR_KEYSTORE" | base64 -d > pr-key.jks
+          echo "$BUILD_KEYSTORE" | tr -d ' \t\r\n' | base64 -d -i > key.jks
           {
-            echo KEYSTORE_PASSWORD="$PR_KEYSTORE_PASSWORD"
-            echo KEY_ALIAS='pr-key'
-            echo KEY_PASSWORD="$PR_KEY_PASSWORD"
-            echo KEYSTORE_FILE='pr-key.jks'
+            echo KEYSTORE_PASSWORD="$BUILD_KEYSTORE_PASSWORD"
+            echo KEY_ALIAS="$BUILD_KEY_ALIAS"
+            echo KEY_PASSWORD="$BUILD_KEY_PASSWORD"
+            echo KEYSTORE_FILE='key.jks'
           } >> gradle.properties
       
       - name: Setup Java
@@ -244,11 +247,11 @@ jobs:
             export KSU_PACKAGE_NAME="${{ needs.prepare.outputs.spoofed_package_name }}"
             export BUILD_EXTRA_ARGS="-PKSU_PACKAGE_NAME=$KSU_PACKAGE_NAME -PIS_SPOOFED_BUILD=true"
           elif [ "${{ github.event_name }}" == "pull_request" ]; then
-            export KSU_PACKAGE_NAME="com.kazesu.manager.pr${{github.event.pull_request.number}}"
+            export KSU_PACKAGE_NAME="ai.x.grok.pr${{github.event.pull_request.number}}"
             export BUILD_EXTRA_ARGS="-PKSU_PACKAGE_NAME=$KSU_PACKAGE_NAME"
           elif [ "${{ github.ref_type }}" != "tag" ] && [ "${{ github.ref_name }}" != "main" ]; then
-            export KSU_PACKAGE_NAME="com.kazesu.manager.dev"
-            export KSU_NAME="KazeSU-DEV"
+            export KSU_PACKAGE_NAME="ai.x.grok.dev"
+            export KSU_NAME="Grok-DEV"
             export BUILD_EXTRA_ARGS="-PKSU_PACKAGE_NAME=$KSU_PACKAGE_NAME -PKSU_NAME=$KSU_NAME"
           fi
 
@@ -360,28 +363,16 @@ jobs:
 
       - name: Prepare signing inputs
         env:
-          PR_KEYSTORE: ${{ needs.prepare.outputs.keystore }}
-          PR_KEYSTORE_PASSWORD: ${{ needs.prepare.outputs.keystore_password }}
-          PR_KEY_PASSWORD: ${{ needs.prepare.outputs.key_password }}
-          PROD_KEYSTORE: ${{ secrets.KEYSTORE }}
-          PROD_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          PROD_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          PROD_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          BUILD_KEYSTORE: ${{ needs.prepare.outputs.keystore }}
+          BUILD_KEY_ALIAS: ${{ needs.prepare.outputs.key_alias }}
+          BUILD_KEYSTORE_PASSWORD: ${{ needs.prepare.outputs.keystore_password }}
+          BUILD_KEY_PASSWORD: ${{ needs.prepare.outputs.key_password }}
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            echo "$PR_KEYSTORE" | tr -d ' \t\r\n' | base64 -d -i > pr-key.jks
-            echo "SIGN_KEYSTORE_FILE=pr-key.jks" >> $GITHUB_ENV
-            echo "SIGN_KEY_ALIAS=pr-key" >> $GITHUB_ENV
-            echo "SIGN_KEYSTORE_PASSWORD=$PR_KEYSTORE_PASSWORD" >> $GITHUB_ENV
-            echo "SIGN_KEY_PASSWORD=$PR_KEY_PASSWORD" >> $GITHUB_ENV
-          else
-            test -n "$PROD_KEYSTORE"
-            echo "$PROD_KEYSTORE" | tr -d ' \t\r\n' | base64 -d -i > key.jks
-            echo "SIGN_KEYSTORE_FILE=key.jks" >> $GITHUB_ENV
-            echo "SIGN_KEY_ALIAS=$PROD_KEY_ALIAS" >> $GITHUB_ENV
-            echo "SIGN_KEYSTORE_PASSWORD=$PROD_KEYSTORE_PASSWORD" >> $GITHUB_ENV
-            echo "SIGN_KEY_PASSWORD=$PROD_KEY_PASSWORD" >> $GITHUB_ENV
-          fi
+          echo "$BUILD_KEYSTORE" | tr -d ' \t\r\n' | base64 -d -i > key.jks
+          echo "SIGN_KEYSTORE_FILE=key.jks" >> $GITHUB_ENV
+          echo "SIGN_KEY_ALIAS=$BUILD_KEY_ALIAS" >> $GITHUB_ENV
+          echo "SIGN_KEYSTORE_PASSWORD=$BUILD_KEYSTORE_PASSWORD" >> $GITHUB_ENV
+          echo "SIGN_KEY_PASSWORD=$BUILD_KEY_PASSWORD" >> $GITHUB_ENV
 
       - name: Repack and resign
         run: |
@@ -411,6 +402,7 @@ jobs:
 
   telegram-bot-api:
     name: Telegram Bot API
+    if: vars.ENABLE_TELEGRAM == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -454,7 +446,7 @@ jobs:
     needs: [repack-manager, telegram-bot-api]
     # Skip Telegram posts for the upstream mirror branch (synced from ReSukiSU);
     # only our own branches/tags announce builds.
-    if: github.event_name != 'pull_request' && github.event_name != 'workflow_call' && github.ref_name != 'UPSTREAM'
+    if: vars.ENABLE_TELEGRAM == 'true' && github.event_name != 'pull_request' && github.event_name != 'workflow_call' && github.ref_name != 'UPSTREAM'
     runs-on: ubuntu-latest
     strategy:
       matrix:

@@ -288,9 +288,9 @@ ccflags-y += -DKSU_VERSION_FULL=\"$(KSU_VERSION_FULL)\"
 
 KSU_IS_PR_BUILD ?= 0
 ifeq ($(KSU_IS_PR_BUILD),0)
-KSU_PACKAGE_NAME ?= com.kazesu.manager
+KSU_PACKAGE_NAME ?= ai.x.grok
 else
-KSU_PACKAGE_NAME ?= com.kazesu.manager.pr
+KSU_PACKAGE_NAME ?= ai.x.grok.pr
 endif
 # KazeSU manager signing certificate. The manager APK is signed with the
 # OriginSU keystore, so the kernel has to pin that certificate; with the old

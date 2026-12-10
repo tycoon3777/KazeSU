@@ -10,6 +10,7 @@ import android.util.Log;
 
 import androidx.annotation.RequiresApi;
 
+import com.kazesu.manager.BuildConfig;
 import com.kazesu.manager.ui.util.KsuCliKt;
 
 public class BootCompletedReceiver extends BroadcastReceiver {
@@ -23,7 +24,7 @@ public class BootCompletedReceiver extends BroadcastReceiver {
         var action = intent.getAction();
         if (!Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)
                 && !Intent.ACTION_BOOT_COMPLETED.equals(action)
-                && !"com.kazesu.manager.magica.LAUNCH".equals(action)) {
+                && !(BuildConfig.APPLICATION_ID + ".magica.LAUNCH").equals(action)) {
             return;
         }
         if (KsuCliKt.rootAvailable()) return;
