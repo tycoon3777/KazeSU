@@ -274,7 +274,7 @@ fun KeyGateScreen(
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = "App: $currentAppName • ${BuildConfig.APPLICATION_ID}",
-                            color = AccentLight.copy(alpha = 0.92f),
+                            color = AccentCyan.copy(alpha = 0.92f),
                             fontSize = 11.sp,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.SemiBold,
