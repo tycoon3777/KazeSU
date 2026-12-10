@@ -1,919 +1,339 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TycoOn SU KeyGate • Multi-App Portal</title>
-  <style>
-    :root {
-      --bg: #070a10;
-      --bg-grad: radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.14), transparent 40%),
-                 radial-gradient(circle at 85% 20%, rgba(168, 85, 247, 0.14), transparent 42%),
-                 radial-gradient(circle at 50% 100%, rgba(16, 185, 129, 0.10), transparent 45%);
-      --card: rgba(15, 21, 33, 0.86);
-      --border: rgba(148, 163, 184, 0.18);
-      --border-strong: rgba(56, 189, 248, 0.42);
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent2: #818cf8;
-      --ok: #22c55e;
-      --ok-bg: rgba(34, 197, 94, 0.12);
-      --err: #f43f5e;
-      --err-bg: rgba(244, 63, 94, 0.12);
-      --warn: #f59e0b;
-      --warn-bg: rgba(245, 158, 11, 0.12);
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-    }
-
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background-color: var(--bg);
-      background-image: var(--bg-grad);
-      color: var(--text);
-      font-family: var(--sans);
-      line-height: 1.5;
-      padding: 24px 16px 56px;
-    }
-
-    .container {
-      max-width: 960px;
-      margin: 0 auto;
-      display: grid;
-      gap: 20px;
-    }
-
-    .header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      padding: 22px 24px;
-      background: linear-gradient(135deg, rgba(15, 23, 42, 0.94), rgba(15, 23, 42, 0.78));
-      border: 1px solid var(--border-strong);
-      border-radius: 20px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
-    }
-
-    .brand-title {
-      margin: 0;
-      font-size: 1.5rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      background: linear-gradient(90deg, #f8fafc, #38bdf8, #a78bfa);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .brand-sub {
-      margin: 4px 0 0;
-      color: var(--muted);
-      font-size: 0.88rem;
-    }
-
-    .badge-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      border: 1px solid var(--border);
-      background: rgba(15, 23, 42, 0.8);
-      color: var(--text);
-    }
-
-    .pill.ok { border-color: rgba(34, 197, 94, 0.45); background: var(--ok-bg); color: #86efac; }
-    .pill.warn { border-color: rgba(245, 158, 11, 0.45); background: var(--warn-bg); color: #fcd34d; }
-    .pill.err { border-color: rgba(244, 63, 94, 0.45); background: var(--err-bg); color: #fda4af; }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 20px;
-    }
-    @media (max-width: 780px) {
-      .grid-2 { grid-template-columns: 1fr; }
-    }
-
-    .card {
-      background: var(--card);
-      backdrop-filter: blur(16px);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 20px 22px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-    }
-
-    .card h2 {
-      margin: 0 0 6px;
-      font-size: 1.05rem;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .card p.desc {
-      margin: 0 0 14px;
-      color: var(--muted);
-      font-size: 0.85rem;
-    }
-
-    label {
-      display: block;
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: #cbd5e1;
-      margin: 12px 0 6px;
-    }
-
-    input, select, textarea {
-      width: 100%;
-      padding: 11px 13px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: #090d16;
-      color: var(--text);
-      font-size: 0.9rem;
-      font-family: var(--sans);
-      outline: none;
-      transition: border-color 0.15s;
-    }
-
-    input.mono, textarea.mono, select.mono {
-      font-family: var(--mono);
-      font-size: 0.84rem;
-    }
-
-    input:focus, select:focus, textarea:focus {
-      border-color: var(--accent);
-    }
-
-    .row {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 11px 16px;
-      border-radius: 12px;
-      border: 1px solid transparent;
-      font-weight: 700;
-      font-size: 0.88rem;
-      cursor: pointer;
-      transition: transform 0.08s, opacity 0.15s, background 0.15s;
-    }
-
-    .btn:active { transform: scale(0.98); }
-
-    .btn-primary {
-      background: linear-gradient(135deg, #0284c7, #6366f1);
-      color: #fff;
-      width: 100%;
-      margin-top: 14px;
-    }
-
-    .btn-secondary {
-      background: rgba(30, 41, 59, 0.8);
-      border-color: var(--border);
-      color: var(--text);
-    }
-
-    .btn-danger {
-      background: var(--err-bg);
-      border-color: rgba(244, 63, 94, 0.35);
-      color: #fda4af;
-    }
-
-    .app-meta {
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: rgba(9, 13, 22, 0.85);
-      border: 1px solid var(--border);
-      font-size: 0.8rem;
-      color: var(--muted);
-      display: grid;
-      gap: 4px;
-    }
-
-    .app-meta code {
-      color: #7dd3fc;
-      font-family: var(--mono);
-      word-break: break-all;
-    }
-
-    .output-box {
-      margin-top: 14px;
-      padding: 13px;
-      border-radius: 12px;
-      background: #060910;
-      border: 1px solid var(--border-strong);
-      font-family: var(--mono);
-      font-size: 0.8rem;
-      color: #a5f3fc;
-      word-break: break-all;
-      min-height: 62px;
-      white-space: pre-wrap;
-    }
-
-    .status-banner {
-      margin-top: 12px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      font-size: 0.84rem;
-      display: none;
-    }
-    .status-banner.show { display: block; }
-    .status-banner.ok { background: var(--ok-bg); border: 1px solid rgba(34, 197, 94, 0.4); color: #bbf7d0; }
-    .status-banner.err { background: var(--err-bg); border: 1px solid rgba(244, 63, 94, 0.4); color: #fecdd3; }
-    .status-banner.warn { background: var(--warn-bg); border: 1px solid rgba(245, 158, 11, 0.4); color: #fde68a; }
-
-    .history-list {
-      display: grid;
-      gap: 10px;
-      max-height: 320px;
-      overflow-y: auto;
-    }
-
-    .history-item {
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: rgba(9, 13, 22, 0.85);
-      border: 1px solid var(--border);
-      display: grid;
-      gap: 6px;
-      font-size: 0.8rem;
-    }
-
-    .history-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .footer {
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.8rem;
-      margin-top: 8px;
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>TycoOn SU KeyGate • Portal</title>
+<style>
+:root{--bg:#060911;--card:rgba(15,22,36,.92);--bd:rgba(148,163,184,.18);--bd2:rgba(56,189,248,.48);--tx:#f8fafc;--mu:#94a3b8;--ac:#38bdf8;--ac2:#818cf8;--ok:#22c55e;--er:#f43f5e;--wn:#f59e0b;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;min-height:100vh;background:radial-gradient(circle at 12% 8%,rgba(56,189,248,.16),transparent 42%),radial-gradient(circle at 88% 20%,rgba(139,92,246,.16),transparent 45%),var(--bg);color:var(--tx);font-family:var(--sans);line-height:1.45}
+.wrap{max-width:960px;margin:0 auto;padding:18px 14px 48px;display:grid;gap:16px}
+.hdr{padding:18px 20px;border-radius:18px;background:linear-gradient(135deg,rgba(15,23,42,.96),rgba(17,24,39,.86));border:1px solid var(--bd2);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 16px 40px rgba(0,0,0,.45)}
+.hdr h1{margin:0;font-size:1.38rem;font-weight:800;letter-spacing:-.02em;background:linear-gradient(90deg,#fff,#38bdf8,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hdr p{margin:3px 0 0;color:var(--mu);font-size:.84rem}
+.badges{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{padding:6px 12px;border-radius:999px;font-size:.76rem;font-weight:700;border:1px solid var(--bd);background:rgba(15,23,42,.9);color:var(--tx)}
+.pill.ok{border-color:rgba(34,197,94,.5);background:rgba(34,197,94,.14);color:#86efac}
+.pill.wn{border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.14);color:#fde68a}
+.pill.er{border-color:rgba(244,63,94,.5);background:rgba(244,63,94,.14);color:#fda4af}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:780px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:18px;box-shadow:0 10px 28px rgba(0,0,0,.35)}
+.card h2{margin:0 0 6px;font-size:1.02rem;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.desc{margin:0 0 12px;color:var(--mu);font-size:.82rem}
+label{display:block;font-size:.78rem;font-weight:700;color:#cbd5e1;margin:12px 0 6px}
+input,textarea{width:100%;min-height:46px;padding:11px 13px;border-radius:12px;border:1px solid var(--bd);background:#080c15;color:var(--tx);font-size:.88rem;font-family:var(--sans);outline:none}
+.mono{font-family:var(--mono);font-size:.82rem}
+input:focus,textarea:focus{border-color:var(--ac)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{min-height:44px;padding:10px 15px;border-radius:12px;border:1px solid transparent;font-weight:700;font-size:.85rem;cursor:pointer;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;gap:6px;user-select:none}
+.btn:active{transform:scale(.97)}
+.btn-p{background:linear-gradient(135deg,#0284c7,#6366f1);color:#fff;width:100%;margin-top:14px}
+.btn-g{background:linear-gradient(135deg,#059669,#0284c7);color:#fff;width:100%;margin-top:14px}
+.btn-s{background:rgba(30,41,59,.88);border-color:var(--bd);color:var(--tx)}
+.btn-d{background:rgba(244,63,94,.14);border-color:rgba(244,63,94,.4);color:#fda4af}
+.app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:8px;margin-top:6px}
+.app-btn{text-align:left;padding:9px 10px;border-radius:12px;border:1px solid var(--bd);background:#090e19;color:var(--tx);cursor:pointer;touch-action:manipulation;display:grid;gap:2px}
+.app-btn .nm{font-size:.82rem;font-weight:700;display:flex;align-items:center;gap:6px}
+.app-btn .pk{font-size:.69rem;color:var(--mu);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-btn.act{border-color:var(--ac);background:rgba(56,189,248,.13);box-shadow:0 0 0 1px rgba(56,189,248,.35)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.val-chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:36px;padding:6px 11px;border-radius:10px;border:1px solid var(--bd);background:#090e19;color:var(--mu);font-size:.78rem;font-weight:700;cursor:pointer;touch-action:manipulation}
+.chip.act{border-color:var(--ac);background:rgba(56,189,248,.15);color:#e0f2fe}
+.meta{margin-top:10px;padding:10px 12px;border-radius:12px;background:#080c15;border:1px solid var(--bd);font-size:.76rem;color:var(--mu);display:grid;gap:4px}
+.meta code{color:#7dd3fc;font-family:var(--mono);word-break:break-all}
+.out{margin-top:12px;padding:12px;border-radius:12px;background:#05080f;border:1px solid var(--bd2);font-family:var(--mono);font-size:.78rem;color:#a5f3fc;word-break:break-all;min-height:58px;white-space:pre-wrap}
+.msg{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:.82rem;display:none}
+.msg.show{display:block}
+.msg.ok{background:rgba(34,197,94,.13);border:1px solid rgba(34,197,94,.42);color:#bbf7d0}
+.msg.er{background:rgba(244,63,94,.13);border:1px solid rgba(244,63,94,.42);color:#fecdd3}
+.msg.wn{background:rgba(245,158,11,.13);border:1px solid rgba(245,158,11,.42);color:#fde68a}
+.hist{display:grid;gap:8px;max-height:280px;overflow-y:auto;margin-top:8px}
+.h-it{padding:10px 12px;border-radius:12px;background:#080c15;border:1px solid var(--bd);font-size:.78rem;display:grid;gap:5px}
+.ft{text-align:center;color:var(--mu);font-size:.78rem;margin-top:4px}
+</style>
 </head>
 <body>
-  <div class="container">
-    <div class="header">
-      <div>
-        <h1 class="brand-title">TycoOn SU KeyGate</h1>
-        <p class="brand-sub">Multi-App Ed25519 Hardware-Bound Root License Portal &bull; <strong>By TycoOn Builds</strong></p>
-      </div>
-      <div class="badge-row">
-        <span id="vaultStatusPill" class="pill warn">Vault Locked</span>
-        <span class="pill">Protocol: TYCOON2</span>
-      </div>
+<div class="wrap">
+  <div class="hdr">
+    <div>
+      <h1>TycoOn SU KeyGate</h1>
+      <p>Multi-App Ed25519 Hardware-Bound Portal &bull; <strong>By TycoOn Builds</strong></p>
     </div>
-
-    <div class="card">
-      <h2>
-        <span>1. Master Admin Vault</span>
-        <button id="toggleSecretBtn" class="btn btn-secondary" type="button" style="padding: 6px 12px; font-size: 0.78rem;">Show</button>
-      </h2>
-      <p class="desc">Enter your 64-character hex Master Admin Secret. Each of the 10 (+ Grok) manager apps derives an isolated Ed25519 signing key from this secret so one app's key never unlocks another app.</p>
-      <div class="row">
-        <input id="masterSecretInput" class="mono" type="password" placeholder="64-hex Master Admin Secret" autocomplete="off" style="flex: 1 1 360px;" />
-        <button id="unlockVaultBtn" class="btn btn-secondary" type="button">Unlock &amp; Verify</button>
-        <button id="clearVaultBtn" class="btn btn-danger" type="button">Lock</button>
-      </div>
-      <div id="vaultBanner" class="status-banner"></div>
+    <div class="badges">
+      <span id="vaultPill" class="pill wn">Vault Locked</span>
+      <span class="pill">Protocol: TYCOON2</span>
     </div>
-
-    <div class="grid-2">
-      <div class="card">
-        <h2>2. Issue App-Bound Key</h2>
-        <p class="desc">Select the exact manager app installed on the device. Keys are strictly bound to both App ID and Device Hardware ID.</p>
-
-        <label for="appSelect">Target Manager App</label>
-        <select id="appSelect"></select>
-
-        <div id="appMetaBox" class="app-meta">
-          <div>Package ID: <code id="metaPkg">-</code></div>
-          <div>App Public Key: <code id="metaPub">-</code></div>
-        </div>
-
-        <label for="hwidInput">Device Hardware ID</label>
-        <input id="hwidInput" class="mono" type="text" placeholder="TYC-XXXX-XXXX-XXXX-XXXX" autocomplete="off" />
-
-        <label for="validitySelect">License Validity</label>
-        <div class="row">
-          <select id="validitySelect" style="flex: 1;">
-            <option value="0">Lifetime (Never Expires)</option>
-            <option value="1">1 Day</option>
-            <option value="7">7 Days</option>
-            <option value="30" selected>30 Days</option>
-            <option value="90">90 Days</option>
-            <option value="365">365 Days</option>
-            <option value="custom">Custom Days...</option>
-          </select>
-          <input id="customDaysInput" type="number" min="1" max="3650" value="30" style="width: 110px; display: none;" />
-        </div>
-
-        <button id="generateBtn" class="btn btn-primary" type="button">Generate Signed TYCOON2 Key</button>
-        <div id="genBanner" class="status-banner"></div>
-
-        <div id="generatedKeyBox" class="output-box">Generated key will appear here...</div>
-        <div class="row" style="margin-top: 10px;">
-          <button id="copyKeyBtn" class="btn btn-secondary" type="button" style="flex: 1;">Copy License Key</button>
-          <button id="inspectGeneratedBtn" class="btn btn-secondary" type="button">Inspect</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>3. Verify / Inspect Key</h2>
-        <p class="desc">Verify any <code>TYCOON2.</code> license token offline against the target app's embedded Ed25519 public key.</p>
-
-        <label for="verifyKeyInput">License Key to Verify</label>
-        <textarea id="verifyKeyInput" class="mono" rows="4" placeholder="Paste TYCOON2.<payload>.<signature> here"></textarea>
-
-        <button id="verifyBtn" class="btn btn-primary" type="button" style="background: linear-gradient(135deg, #059669, #0284c7);">Verify Signature &amp; Decode</button>
-        <div id="verifyBanner" class="status-banner"></div>
-        <div id="verifyDetailsBox" class="output-box">Decoded details will appear here...</div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>
-        <span>Recent Issued Keys (Local Browser History)</span>
-        <button id="clearHistoryBtn" class="btn btn-danger" type="button" style="padding: 6px 12px; font-size: 0.78rem;">Clear History</button>
-      </h2>
-      <div id="historyList" class="history-list" style="margin-top: 10px;"></div>
-    </div>
-
-    <div class="footer">TycoOn SU KeyGate &bull; Offline Pure-JS Ed25519 Signing &bull; By TycoOn Builds</div>
   </div>
 
-  <script>
-    // Embedded per-app public key registry (no private secrets stored in git!)
-    const APPS = [
-      { id: "com.chess", name: "Chess", flavor: "chess", pub: "4345d410600da491492b513c112f4f141ac8dffff6068e41dd1dc5765914448b" },
-      { id: "com.eltavine.duckdetector", name: "Duck detector", flavor: "duckdetector", pub: "b6f50bff1cc86e0d37b794283f5d3f2420dfacd92cb99099c187c40619c2dcdf" },
-      { id: "com.spotify.music", name: "Spotify", flavor: "spotify", pub: "9e19b2563fffa022e61437e23b90a6733f61a8bbe64966927ce53e6525f13fb7" },
-      { id: "ai.perplexity.app.android", name: "Perplexity", flavor: "perplexity", pub: "383f090e280645580bba470cf26f6adbcc37c43054fcd14414652a0e4cb587f2" },
-      { id: "com.netflix.mediaclient", name: "Netflix", flavor: "netflix", pub: "2e2b270ed8fd18933a29deaae261e487b812764c6e4c1a3ab047a70428a17556" },
-      { id: "com.pinterest", name: "Pinterest", flavor: "pinterest", pub: "7078a8ef72a4b665c33401afa9874b0a6d5b022cb64447c99d0b2c9b20f539e9" },
-      { id: "com.mventus.selfcare.activity", name: "Vi App", flavor: "viapp", pub: "b842f313d7212bf5a2a6532eb0f8e024cfd4712acde05f989013b1a5098c6fc4" },
-      { id: "com.linkedin.android", name: "linkedin", flavor: "linkedin", pub: "fa4744648edfe87db3f81db42a650c3f3119cba2ebdec60351ffd5bb3474c1cf" },
-      { id: "money.super.payments", name: "Supermoney", flavor: "supermoney", pub: "99df5551725e259280ee87ebaf11965259e2e5a367d73a12755ef8459cbbbd10" },
-      { id: "com.miui.weather2", name: "Weather", flavor: "weather", pub: "d8d70b8361c279322f522269ef9f64bae790d22b528af512185a3ab6ab70a20e" },
-      { id: "ai.x.grok", name: "Grok", flavor: "grok", pub: "ee46893bfe8080194dc69eccaaeb219c50c7c870069c72a26ac145b19f8ab820" },
-    ];
+  <div class="card">
+    <h2><span>1. Master Admin Vault</span><button id="toggleSec" class="btn btn-s" type="button" style="min-height:36px;padding:6px 12px;font-size:.78rem">Show</button></h2>
+    <p class="desc">Paste your 64-character hex Master Admin Secret. Every manager derives its own isolated signing key so keys never cross-unlock across apps.</p>
+    <div class="row">
+      <input id="secIn" class="mono" type="password" placeholder="64-hex Master Admin Secret" autocomplete="off" style="flex:1 1 240px" />
+      <button id="pasteSecBtn" class="btn btn-s" type="button">Paste</button>
+      <button id="unlockBtn" class="btn btn-s" type="button" style="border-color:var(--bd2);color:#7dd3fc">Unlock &amp; Verify</button>
+      <button id="lockBtn" class="btn btn-d" type="button">Lock</button>
+    </div>
+    <div id="vaultMsg" class="msg"></div>
+  </div>
 
-    // -----------------------------------------------------------------------
-    // Pure-JS SHA-512 (works over file:// & http:// without SubtleCrypto)
-    // -----------------------------------------------------------------------
-    const K512 = [
-      0x428a2f98d728ae22n, 0x7137449123ef65cdn, 0xb5c0fbcfec4d3b2fn, 0xe9b5dba58189dbbcn,
-      0x3956c25bf348b538n, 0x59f111f1b605d019n, 0x923f82a4af194f9bn, 0xab1c5ed5da6d8118n,
-      0xd807aa98a3030242n, 0x12835b0145706fben, 0x243185be4ee4b28cn, 0x550c7dc3d5ffb4e2n,
-      0x72be5d74f27b896fn, 0x80deb1fe3b1696b1n, 0x9bdc06a725c71235n, 0xc19bf174cf692694n,
-      0xe49b69c19ef14ad2n, 0xefbe4786384f25e3n, 0x0fc19dc68b8cd5b5n, 0x240ca1cc77ac9c65n,
-      0x2de92c6f592b0275n, 0x4a7484aa6ea6e483n, 0x5cb0a9dcbd41fbd4n, 0x76f988da831153b5n,
-      0x983e5152ee66dfabn, 0xa831c66d2db43210n, 0xb00327c898fb213fn, 0xbf597fc7beef0ee4n,
-      0xc6e00bf33da88fc2n, 0xd5a79147930aa725n, 0x06ca6351e003826fn, 0x142929670a0e6e70n,
-      0x27b70a8546d22ffcn, 0x2e1b21385c26c926n, 0x4d2c6dfc5ac42aedn, 0x53380d139d95b3dfn,
-      0x650a73548baf63den, 0x766a0abb3c77b2a8n, 0x81c2c92e47edaee6n, 0x92722c851482353bn,
-      0xa2bfe8a14cf10364n, 0xa81a664bbc423001n, 0xc24b8b70d0f89791n, 0xc76c51a30654be30n,
-      0xd192e819d6ef5218n, 0xd69906245565a910n, 0xf40e35855771202an, 0x106aa07032bbd1b8n,
-      0x19a4c116b8d2d0c8n, 0x1e376c085141ab53n, 0x2748774cdf8eeb99n, 0x34b0bcb5e19b48a8n,
-      0x391c0cb3c5c95a63n, 0x4ed8aa4ae3418acbn, 0x5b9cca4f7763e373n, 0x682e6ff3d6b2b8a3n,
-      0x748f82ee5defb2fcn, 0x78a5636f43172f60n, 0x84c87814a1f0ab72n, 0x8cc702081a6439ecn,
-      0x90befffa23631e28n, 0xa4506cebde82bde9n, 0xbef9a3f7b2c67915n, 0xc67178f2e372532bn,
-      0xca273eceea26619cn, 0xd186b8c721c0c207n, 0xeada7dd6cde0eb1en, 0xf57d4f7fee6ed178n,
-      0x06f067aa72176fban, 0x0a637dc5a2c898a6n, 0x113f9804bef90daen, 0x1b710b35131c471bn,
-      0x28db77f523047d84n, 0x32caab7b40c72493n, 0x3c9ebe0a15c9bebcn, 0x431d67c49c100d4cn,
-      0x4cc5d4becb3e42b6n, 0x597f299cfc657e2an, 0x5fcb6fab3ad6faecn, 0x6c44198c4a475817n,
-    ];
-    const M64 = (1n << 64n) - 1n;
-    const rotr64 = (x, n) => ((x >> BigInt(n)) | (x << BigInt(64 - n))) & M64;
+  <div class="grid2">
+    <div class="card">
+      <h2>2. Issue App-Bound Key</h2>
+      <p class="desc">Tap the target manager app, paste user Hardware ID, and generate a <code>TYCOON2.</code> key.</p>
+      <label>Target Manager App (11 Apps)</label>
+      <div id="appGrid" class="app-grid"></div>
+      <div class="meta">
+        <div>Selected: <strong id="metaName" style="color:#fff">-</strong> &bull; Package: <code id="metaPkg">-</code></div>
+        <div>Public Key: <code id="metaPub">-</code></div>
+      </div>
 
-    function sha512(data) {
-      const len = data.length;
-      const bitLen = BigInt(len) * 8n;
-      const padLen = ((len + 17 + 127) & ~127);
-      const buf = new Uint8Array(padLen);
-      buf.set(data, 0);
-      buf[len] = 0x80;
-      for (let i = 0; i < 16; i++) {
-        buf[padLen - 1 - i] = Number((bitLen >> BigInt(i * 8)) & 0xffn);
-      }
+      <label for="hwidIn">Device Hardware ID</label>
+      <div class="row">
+        <input id="hwidIn" class="mono" type="text" placeholder="TYC-XXXX-XXXX-XXXX-XXXX" autocomplete="off" style="flex:1 1 200px" />
+        <button id="pasteHwidBtn" class="btn btn-s" type="button">Paste</button>
+      </div>
 
-      let h0 = 0x6a09e667f3bcc908n, h1 = 0xbb67ae8584caa73bn, h2 = 0x3c6ef372fe94f82bn, h3 = 0xa54ff53a5f1d36f1n;
-      let h4 = 0x510e527fade682d1n, h5 = 0x9b05688c2b3e6c1fn, h6 = 0x1f83d9abfb41bd6bn, h7 = 0x5be0cd19137e2179n;
+      <label>License Validity</label>
+      <div id="valChips" class="val-chips">
+        <button type="button" class="chip" data-days="0">Lifetime</button>
+        <button type="button" class="chip" data-days="1">1D</button>
+        <button type="button" class="chip" data-days="7">7D</button>
+        <button type="button" class="chip act" data-days="30">30D</button>
+        <button type="button" class="chip" data-days="90">90D</button>
+        <button type="button" class="chip" data-days="365">1Y</button>
+        <button type="button" class="chip" data-days="custom">Custom</button>
+      </div>
+      <input id="customDays" type="number" min="1" max="3650" value="30" style="display:none;margin-top:8px" placeholder="Days" />
 
-      const w = new Array(80);
-      for (let off = 0; off < padLen; off += 128) {
-        for (let i = 0; i < 16; i++) {
-          let v = 0n;
-          for (let j = 0; j < 8; j++) v = (v << 8n) | BigInt(buf[off + i * 8 + j]);
-          w[i] = v;
-        }
-        for (let i = 16; i < 80; i++) {
-          const s0 = rotr64(w[i - 15], 1) ^ rotr64(w[i - 15], 8) ^ (w[i - 15] >> 7n);
-          const s1 = rotr64(w[i - 2], 19) ^ rotr64(w[i - 2], 61) ^ (w[i - 2] >> 6n);
-          w[i] = (w[i - 16] + s0 + w[i - 7] + s1) & M64;
-        }
-        let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
-        for (let i = 0; i < 80; i++) {
-          const S1 = rotr64(e, 14) ^ rotr64(e, 18) ^ rotr64(e, 41);
-          const ch = (e & f) ^ ((~e) & g);
-          const t1 = (h + S1 + ch + K512[i] + w[i]) & M64;
-          const S0 = rotr64(a, 28) ^ rotr64(a, 34) ^ rotr64(a, 39);
-          const maj = (a & b) ^ (a & c) ^ (b & c);
-          const t2 = (S0 + maj) & M64;
-          h = g; g = f; f = e; e = (d + t1) & M64;
-          d = c; c = b; b = a; a = (t1 + t2) & M64;
-        }
-        h0 = (h0 + a) & M64; h1 = (h1 + b) & M64; h2 = (h2 + c) & M64; h3 = (h3 + d) & M64;
-        h4 = (h4 + e) & M64; h5 = (h5 + f) & M64; h6 = (h6 + g) & M64; h7 = (h7 + h) & M64;
-      }
-      const out = new Uint8Array(64);
-      const hs = [h0, h1, h2, h3, h4, h5, h6, h7];
-      for (let i = 0; i < 8; i++) {
-        for (let j = 0; j < 8; j++) {
-          out[i * 8 + (7 - j)] = Number((hs[i] >> BigInt(j * 8)) & 0xffn);
-        }
-      }
-      return out;
+      <button id="genBtn" class="btn btn-p" type="button">Generate Signed TYCOON2 Key</button>
+      <div id="genMsg" class="msg"></div>
+      <div id="genOut" class="out">Generated key will appear here...</div>
+      <div class="row" style="margin-top:10px">
+        <button id="copyBtn" class="btn btn-s" type="button" style="flex:1">Copy Key</button>
+        <button id="inspectBtn" class="btn btn-s" type="button">Inspect</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Verify / Inspect Key</h2>
+      <p class="desc">Verify any <code>TYCOON2.</code> token offline against that app's Ed25519 public key.</p>
+      <label for="verIn">License Key</label>
+      <textarea id="verIn" class="mono" rows="4" placeholder="Paste TYCOON2.<payload>.<signature>"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button id="pasteVerBtn" class="btn btn-s" type="button">Paste</button>
+        <button id="verBtn" class="btn btn-g" type="button" style="flex:1;margin-top:0">Verify &amp; Decode</button>
+      </div>
+      <div id="verMsg" class="msg"></div>
+      <div id="verOut" class="out">Decoded details will appear here...</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span>Recent Issued Keys</span><button id="clrHistBtn" class="btn btn-d" type="button" style="min-height:36px;padding:6px 12px;font-size:.78rem">Clear</button></h2>
+    <div id="histList" class="hist"></div>
+  </div>
+  <div class="ft">TycoOn SU KeyGate &bull; Pure-JS Offline Ed25519 &bull; By TycoOn Builds</div>
+</div>
+
+<script>
+(function(){
+const APPS=[
+  {id:"com.chess",name:"Chess",c:"#81b64c",pub:"4345d410600da491492b513c112f4f141ac8dffff6068e41dd1dc5765914448b"},
+  {id:"com.eltavine.duckdetector",name:"Duck detector",c:"#f8fafc",pub:"b6f50bff1cc86e0d37b794283f5d3f2420dfacd92cb99099c187c40619c2dcdf"},
+  {id:"com.spotify.music",name:"Spotify",c:"#1ed760",pub:"9e19b2563fffa022e61437e23b90a6733f61a8bbe64966927ce53e6525f13fb7"},
+  {id:"ai.perplexity.app.android",name:"Perplexity",c:"#22b8cf",pub:"383f090e280645580bba470cf26f6adbcc37c43054fcd14414652a0e4cb587f2"},
+  {id:"com.netflix.mediaclient",name:"Netflix",c:"#e50914",pub:"2e2b270ed8fd18933a29deaae261e487b812764c6e4c1a3ab047a70428a17556"},
+  {id:"com.pinterest",name:"Pinterest",c:"#e60023",pub:"7078a8ef72a4b665c33401afa9874b0a6d5b022cb64447c99d0b2c9b20f539e9"},
+  {id:"com.mventus.selfcare.activity",name:"Vi App",c:"#ee2737",pub:"b842f313d7212bf5a2a6532eb0f8e024cfd4712acde05f989013b1a5098c6fc4"},
+  {id:"com.linkedin.android",name:"linkedin",c:"#0a66c2",pub:"fa4744648edfe87db3f81db42a650c3f3119cba2ebdec60351ffd5bb3474c1cf"},
+  {id:"money.super.payments",name:"Supermoney",c:"#6366f1",pub:"99df5551725e259280ee87ebaf11965259e2e5a367d73a12755ef8459cbbbd10"},
+  {id:"com.miui.weather2",name:"Weather",c:"#38bdf8",pub:"d8d70b8361c279322f522269ef9f64bae790d22b528af512185a3ab6ab70a20e"},
+  {id:"ai.x.grok",name:"Grok",c:"#cbd5e1",pub:"ee46893bfe8080194dc69eccaaeb219c50c7c870069c72a26ac145b19f8ab820"}
+];
+const K=[0x428a2f98d728ae22n,0x7137449123ef65cdn,0xb5c0fbcfec4d3b2fn,0xe9b5dba58189dbbcn,0x3956c25bf348b538n,0x59f111f1b605d019n,0x923f82a4af194f9bn,0xab1c5ed5da6d8118n,0xd807aa98a3030242n,0x12835b0145706fben,0x243185be4ee4b28cn,0x550c7dc3d5ffb4e2n,0x72be5d74f27b896fn,0x80deb1fe3b1696b1n,0x9bdc06a725c71235n,0xc19bf174cf692694n,0xe49b69c19ef14ad2n,0xefbe4786384f25e3n,0x0fc19dc68b8cd5b5n,0x240ca1cc77ac9c65n,0x2de92c6f592b0275n,0x4a7484aa6ea6e483n,0x5cb0a9dcbd41fbd4n,0x76f988da831153b5n,0x983e5152ee66dfabn,0xa831c66d2db43210n,0xb00327c898fb213fn,0xbf597fc7beef0ee4n,0xc6e00bf33da88fc2n,0xd5a79147930aa725n,0x06ca6351e003826fn,0x142929670a0e6e70n,0x27b70a8546d22ffcn,0x2e1b21385c26c926n,0x4d2c6dfc5ac42aedn,0x53380d139d95b3dfn,0x650a73548baf63den,0x766a0abb3c77b2a8n,0x81c2c92e47edaee6n,0x92722c851482353bn,0xa2bfe8a14cf10364n,0xa81a664bbc423001n,0xc24b8b70d0f89791n,0xc76c51a30654be30n,0xd192e819d6ef5218n,0xd69906245565a910n,0xf40e35855771202an,0x106aa07032bbd1b8n,0x19a4c116b8d2d0c8n,0x1e376c085141ab53n,0x2748774cdf8eeb99n,0x34b0bcb5e19b48a8n,0x391c0cb3c5c95a63n,0x4ed8aa4ae3418acbn,0x5b9cca4f7763e373n,0x682e6ff3d6b2b8a3n,0x748f82ee5defb2fcn,0x78a5636f43172f60n,0x84c87814a1f0ab72n,0x8cc702081a6439ecn,0x90befffa23631e28n,0xa4506cebde82bde9n,0xbef9a3f7b2c67915n,0xc67178f2e372532bn,0xca273eceea26619cn,0xd186b8c721c0c207n,0xeada7dd6cde0eb1en,0xf57d4f7fee6ed178n,0x06f067aa72176fban,0x0a637dc5a2c898a6n,0x113f9804bef90daen,0x1b710b35131c471bn,0x28db77f523047d84n,0x32caab7b40c72493n,0x3c9ebe0a15c9bebcn,0x431d67c49c100d4cn,0x4cc5d4becb3e42b6n,0x597f299cfc657e2an,0x5fcb6fab3ad6faecn,0x6c44198c4a475817n];
+const M64=(1n<<64n)-1n;
+const rr=(x,n)=>((x>>BigInt(n))|(x<<BigInt(64-n)))&M64;
+function sha512(d){
+  const l=d.length,bl=BigInt(l)*8n,pl=((l+17+127)&~127),b=new Uint8Array(pl);
+  b.set(d,0);b[l]=0x80;
+  for(let i=0;i<16;i++)b[pl-1-i]=Number((bl>>BigInt(i*8))&0xffn);
+  let h0=0x6a09e667f3bcc908n,h1=0xbb67ae8584caa73bn,h2=0x3c6ef372fe94f82bn,h3=0xa54ff53a5f1d36f1n,h4=0x510e527fade682d1n,h5=0x9b05688c2b3e6c1fn,h6=0x1f83d9abfb41bd6bn,h7=0x5be0cd19137e2179n;
+  const w=new Array(80);
+  for(let o=0;o<pl;o+=128){
+    for(let i=0;i<16;i++){let v=0n;for(let j=0;j<8;j++)v=(v<<8n)|BigInt(b[o+i*8+j]);w[i]=v;}
+    for(let i=16;i<80;i++){const s0=rr(w[i-15],1)^rr(w[i-15],8)^(w[i-15]>>7n),s1=rr(w[i-2],19)^rr(w[i-2],61)^(w[i-2]>>6n);w[i]=(w[i-16]+s0+w[i-7]+s1)&M64;}
+    let a=h0,x=h1,c=h2,q=h3,e=h4,f=h5,g=h6,h=h7;
+    for(let i=0;i<80;i++){
+      const S1=rr(e,14)^rr(e,18)^rr(e,41),ch=(e&f)^((~e)&g),t1=(h+S1+ch+K[i]+w[i])&M64;
+      const S0=rr(a,28)^rr(a,34)^rr(a,39),mj=(a&x)^(a&c)^(x&c),t2=(S0+mj)&M64;
+      h=g;g=f;f=e;e=(q+t1)&M64;q=c;c=x;x=a;a=(t1+t2)&M64;
     }
+    h0=(h0+a)&M64;h1=(h1+x)&M64;h2=(h2+c)&M64;h3=(h3+q)&M64;h4=(h4+e)&M64;h5=(h5+f)&M64;h6=(h6+g)&M64;h7=(h7+h)&M64;
+  }
+  const out=new Uint8Array(64),hs=[h0,h1,h2,h3,h4,h5,h6,h7];
+  for(let i=0;i<8;i++)for(let j=0;j<8;j++)out[i*8+(7-j)]=Number((hs[i]>>BigInt(j*8))&0xffn);
+  return out;
+}
+const Q=(1n<<255n)-19n,L=(1n<<252n)+27742317777372353535851937790883648493n;
+const mod=(a,m=Q)=>{const r=a%m;return r>=0n?r:r+m;};
+function pow(b,e,m=Q){let r=1n,c=mod(b,m);while(e>0n){if(e&1n)r=(r*c)%m;c=(c*c)%m;e>>=1n;}return r;}
+const inv=x=>pow(x,Q-2n,Q),D=mod(-121665n*inv(121666n)),I=pow(2n,(Q-1n)/4n);
+function xRec(y){const yy=mod(y*y),xx=mod((yy-1n)*inv(mod(D*yy+1n)));let x=pow(xx,(Q+3n)/8n);if(mod(x*x-xx)!==0n)x=mod(x*I);if(x&1n)x=Q-x;return x;}
+const BY=mod(4n*inv(5n)),BX=xRec(BY),G=[BX,BY,1n,mod(BX*BY)];
+function add(P,R){const[x1,y1,z1,t1]=P,[x2,y2,z2,t2]=R,A=mod((y1-x1)*(y2-x2)),B=mod((y1+x1)*(y2+x2)),C=mod(2n*D*t1*t2),E=mod(B-A),F=mod(2n*z1*z2-C),K0=mod(2n*z1*z2+C),H=mod(B+A);return[mod(E*F),mod(K0*H),mod(F*K0),mod(E*H)];}
+function mul(P,e){let R=[0n,1n,1n,0n],c=P;while(e>0n){if(e&1n)R=add(R,c);c=add(c,c);e>>=1n;}return R;}
+function enc(P){const zi=inv(P[2]),x=mod(P[0]*zi),y=mod(P[1]*zi),o=new Uint8Array(32);let t=y;for(let i=0;i<32;i++){o[i]=Number(t&0xffn);t>>=8n;}if(x&1n)o[31]|=0x80;return o;}
+function dec(b){let y=0n;for(let i=31;i>=0;i--)y=(y<<8n)|BigInt(b[i]);const s=(y>>255n)&1n;y&=(1n<<255n)-1n;if(y>=Q)return null;const yy=mod(y*y),xx=mod(mod(yy-1n)*inv(mod(D*yy+1n)));let x=pow(xx,(Q+3n)/8n);if(mod(x*x-xx)!==0n)x=mod(x*I);if(mod(x*x-xx)!==0n)return null;if((x&1n)!==s)x=Q-x;return[x,y,1n,mod(x*y)];}
+const le=b=>{let n=0n;for(let i=b.length-1;i>=0;i--)n=(n<<8n)|BigInt(b[i]);return n;};
+const toLe=n=>{const o=new Uint8Array(32);let v=n;for(let i=0;i<32;i++){o[i]=Number(v&0xffn);v>>=8n;}return o;};
+const clamp=b=>{const s=new Uint8Array(b);s[0]&=248;s[31]&=127;s[31]|=64;return le(s);};
+const edPub=seed=>enc(mul(G,clamp(sha512(seed).slice(0,32))));
+function edSign(msg,seed){
+  const h=sha512(seed),a=clamp(h.slice(0,32)),pf=h.slice(32,64),pk=enc(mul(G,a));
+  const rb=new Uint8Array(pf.length+msg.length);rb.set(pf,0);rb.set(msg,pf.length);
+  const r=mod(le(sha512(rb)),L),R=enc(mul(G,r));
+  const kb=new Uint8Array(64+msg.length);kb.set(R,0);kb.set(pk,32);kb.set(msg,64);
+  const S=mod(r+mod(le(sha512(kb)),L)*a,L),sig=new Uint8Array(64);
+  sig.set(R,0);sig.set(toLe(S),32);return sig;
+}
+function edVer(msg,sig,pk){
+  if(sig.length!==64||pk.length!==32)return false;
+  const A=dec(pk),R=dec(sig.slice(0,32));if(!A||!R)return false;
+  const S=le(sig.slice(32,64));if(S>=L)return false;
+  const kb=new Uint8Array(64+msg.length);kb.set(sig.slice(0,32),0);kb.set(pk,32);kb.set(msg,64);
+  const lhs=enc(mul(G,S)),rhs=enc(add(R,mul(A,mod(le(sha512(kb)),L))));
+  for(let i=0;i<32;i++)if(lhs[i]!==rhs[i])return false;return true;
+}
+const hex=u=>Array.from(u,b=>b.toString(16).padStart(2,"0")).join("");
+const unhex=s=>{const c=s.trim().toLowerCase();if(!/^[0-9a-f]{64}$/.test(c))return null;const o=new Uint8Array(32);for(let i=0;i<32;i++)o[i]=parseInt(c.slice(i*2,i*2+2),16);return o;};
+const b64u=u=>{let s="";for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");};
+const unb64u=s=>{const b=atob((s+"=".repeat((4-s.length%4)%4)).replace(/-/g,"+").replace(/_/g,"/")),o=new Uint8Array(b.length);for(let i=0;i<b.length;i++)o[i]=b.charCodeAt(i);return o;};
+const seedFor=(m,id)=>sha512(new TextEncoder().encode("TYCOON_MASTER_V2:"+id+":"+m)).slice(0,32);
 
-    // -----------------------------------------------------------------------
-    // Pure-JS Ed25519
-    // -----------------------------------------------------------------------
-    const Q = (1n << 255n) - 19n;
-    const L = (1n << 252n) + 27742317777372353535851937790883648493n;
-    const mod = (a, m = Q) => { const r = a % m; return r >= 0n ? r : r + m; };
+const $=id=>document.getElementById(id),MS="tycoon_keygate_master_secret",HS="tycoon_keygate_history_v2";
+let unlocked=null,selApp=APPS[0],selDays="30",lastKey="";
+const msg=(el,t,tx)=>{el.className="msg show "+t;el.textContent=tx;};
 
-    function modPow(b, e, m = Q) {
-      let res = 1n, cur = mod(b, m);
-      while (e > 0n) {
-        if (e & 1n) res = (res * cur) % m;
-        cur = (cur * cur) % m;
-        e >>= 1n;
-      }
-      return res;
-    }
+function renderApps(){
+  const grid=$("appGrid");grid.innerHTML="";
+  APPS.forEach(a=>{
+    const b=document.createElement("button");
+    b.type="button";
+    b.className="app-btn"+(a.id===selApp.id?" act":"");
+    b.innerHTML=`<span class="nm"><span class="dot" style="background:${a.c}"></span>${a.name}</span><span class="pk">${a.id}</span>`;
+    b.onclick=()=>{selApp=a;renderApps();};
+    grid.appendChild(b);
+  });
+  $("metaName").textContent=selApp.name;
+  $("metaPkg").textContent=selApp.id;
+  $("metaPub").textContent=selApp.pub;
+}
 
-    const invQ = (x) => modPow(x, Q - 2n, Q);
-    const D_ED = mod(-121665n * invQ(121666n));
-    const I_ED = modPow(2n, (Q - 1n) / 4n);
+function unlock(raw,silent){
+  const c=(raw||"").trim().toLowerCase();
+  if(!/^[0-9a-f]{64}$/.test(c)){
+    unlocked=null;$("vaultPill").className="pill er";$("vaultPill").textContent="Invalid Secret";
+    if(!silent)msg($("vaultMsg"),"er","Master Admin Secret must be exactly 64 hex characters.");return;
+  }
+  let bad=0;
+  for(const a of APPS)if(hex(edPub(seedFor(c,a.id)))!==a.pub)bad++;
+  if(bad){
+    unlocked=null;$("vaultPill").className="pill er";$("vaultPill").textContent="Key Mismatch";
+    msg($("vaultMsg"),"er",`Secret failed verification on ${bad}/${APPS.length} apps.`);return;
+  }
+  unlocked=c;try{localStorage.setItem(MS,c);}catch{}
+  $("vaultPill").className="pill ok";$("vaultPill").textContent="Vault Unlocked (11/11)";
+  msg($("vaultMsg"),"ok","Vault unlocked! All 11 per-app Ed25519 keys verified.");
+}
 
-    function xRecover(y) {
-      const yy = mod(y * y);
-      const xx = mod((yy - 1n) * invQ(mod(D_ED * yy + 1n)));
-      let x = modPow(xx, (Q + 3n) / 8n);
-      if (mod(x * x - xx) !== 0n) x = mod(x * I_ED);
-      if (x & 1n) x = Q - x;
-      return x;
-    }
+function renderHist(){
+  let items=[];try{items=JSON.parse(localStorage.getItem(HS)||"[]");}catch{}
+  const hl=$("histList");hl.innerHTML="";
+  if(!items.length){hl.innerHTML=`<div style="color:var(--mu);font-size:.82rem">No keys issued yet.</div>`;return;}
+  items.forEach(it=>{
+    const d=document.createElement("div");d.className="h-it";
+    d.innerHTML=`<div class="row" style="justify-content:space-between"><strong>${it.appName} <span style="color:var(--mu)">(${it.appId})</span></strong><span style="color:var(--mu)">${it.when}</span></div><div>HWID: <code>${it.hwid}</code> &bull; Expiry: <strong>${it.expLabel}</strong></div><div class="row"><code style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#7dd3fc">${it.key}</code><button type="button" class="btn btn-s" style="min-height:32px;padding:4px 10px;font-size:.75rem">Copy</button></div>`;
+    d.querySelector("button").onclick=()=>navigator.clipboard?.writeText(it.key);
+    hl.appendChild(d);
+  });
+}
 
-    const BY = mod(4n * invQ(5n));
-    const BX = xRecover(BY);
-    const G_ED = [BX, BY, 1n, mod(BX * BY)];
+async function pasteTo(el){
+  try{const t=await navigator.clipboard.readText();if(t)el.value=t.trim();}catch{}
+}
 
-    function edAdd(P, R) {
-      const [x1, y1, z1, t1] = P;
-      const [x2, y2, z2, t2] = R;
-      const A = mod((y1 - x1) * (y2 - x2));
-      const B = mod((y1 + x1) * (y2 + x2));
-      const C = mod(2n * D_ED * t1 * t2);
-      const D = mod(2n * z1 * z2);
-      const E = mod(B - A);
-      const F = mod(D - C);
-      const G = mod(D + C);
-      const H = mod(B + A);
-      return [mod(E * F), mod(G * H), mod(F * G), mod(E * H)];
-    }
+$("toggleSec").onclick=()=>{const h=$("secIn").type==="password";$("secIn").type=h?"text":"password";$("toggleSec").textContent=h?"Hide":"Show";};
+$("pasteSecBtn").onclick=()=>pasteTo($("secIn"));
+$("pasteHwidBtn").onclick=()=>pasteTo($("hwidIn"));
+$("pasteVerBtn").onclick=()=>pasteTo($("verIn"));
+$("unlockBtn").onclick=()=>unlock($("secIn").value,false);
+$("lockBtn").onclick=()=>{unlocked=null;$("secIn").value="";try{localStorage.removeItem(MS);}catch{}$("vaultPill").className="pill wn";$("vaultPill").textContent="Vault Locked";msg($("vaultMsg"),"wn","Vault locked.");};
 
-    function edMul(P, e) {
-      let R = [0n, 1n, 1n, 0n];
-      let cur = P;
-      while (e > 0n) {
-        if (e & 1n) R = edAdd(R, cur);
-        cur = edAdd(cur, cur);
-        e >>= 1n;
-      }
-      return R;
-    }
+document.querySelectorAll("#valChips .chip").forEach(ch=>{
+  ch.onclick=()=>{
+    document.querySelectorAll("#valChips .chip").forEach(x=>x.classList.remove("act"));
+    ch.classList.add("act");selDays=ch.dataset.days;
+    $("customDays").style.display=selDays==="custom"?"block":"none";
+  };
+});
 
-    function edEncode(P) {
-      const zi = invQ(P[2]);
-      const x = mod(P[0] * zi);
-      const y = mod(P[1] * zi);
-      const out = new Uint8Array(32);
-      let tmp = y;
-      for (let i = 0; i < 32; i++) { out[i] = Number(tmp & 0xffn); tmp >>= 8n; }
-      if (x & 1n) out[31] |= 0x80;
-      return out;
-    }
+$("genBtn").onclick=()=>{
+  if(!unlocked){msg($("genMsg"),"er","Unlock Master Admin Vault first.");return;}
+  const hwid=$("hwidIn").value.trim().toUpperCase();
+  if(!/^TYC-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(hwid)){
+    msg($("genMsg"),"er","Invalid Hardware ID (expected TYC-XXXX-XXXX-XXXX-XXXX).");return;
+  }
+  let days=selDays==="custom"?parseInt($("customDays").value,10):parseInt(selDays,10);
+  if(isNaN(days)||days<0)days=0;
+  const now=Math.floor(Date.now()/1000),exp=days===0?0:now+days*86400;
+  const r=new Uint8Array(6);crypto.getRandomValues(r);
+  const pl=new TextEncoder().encode(`v2|${selApp.id}|${hwid}|${exp}|${hex(r).toUpperCase()}`);
+  const tok=`TYCOON2.${b64u(pl)}.${b64u(edSign(pl,seedFor(unlocked,selApp.id)))}`;
+  lastKey=tok;$("genOut").textContent=tok;
+  const expLabel=exp===0?"Lifetime":new Date(exp*1000).toLocaleDateString();
+  msg($("genMsg"),"ok",`Signed key generated for ${selApp.name} (${selApp.id}).`);
+  try{
+    const hist=JSON.parse(localStorage.getItem(HS)||"[]");
+    hist.unshift({appName:selApp.name,appId:selApp.id,hwid,expLabel,key:tok,when:new Date().toLocaleString()});
+    localStorage.setItem(HS,JSON.stringify(hist.slice(0,30)));renderHist();
+  }catch{}
+};
 
-    function edDecode(bytes) {
-      let y = 0n;
-      for (let i = 31; i >= 0; i--) y = (y << 8n) | BigInt(bytes[i]);
-      const xSign = (y >> 255n) & 1n;
-      y &= (1n << 255n) - 1n;
-      if (y >= Q) return null;
-      const yy = mod(y * y);
-      const num = mod(yy - 1n);
-      const den = mod(D_ED * yy + 1n);
-      const xx = mod(num * invQ(den));
-      let x = modPow(xx, (Q + 3n) / 8n);
-      if (mod(x * x - xx) !== 0n) x = mod(x * I_ED);
-      if (mod(x * x - xx) !== 0n) return null;
-      if ((x & 1n) !== xSign) x = Q - x;
-      return [x, y, 1n, mod(x * y)];
-    }
+$("copyBtn").onclick=()=>{if(!lastKey)return;navigator.clipboard?.writeText(lastKey);msg($("genMsg"),"ok","Copied key to clipboard.");};
+$("inspectBtn").onclick=()=>{if(!lastKey)return;$("verIn").value=lastKey;$("verBtn").click();};
 
-    function fromLE(bytes) {
-      let n = 0n;
-      for (let i = bytes.length - 1; i >= 0; i--) n = (n << 8n) | BigInt(bytes[i]);
-      return n;
-    }
+$("verBtn").onclick=()=>{
+  const raw=$("verIn").value.trim();
+  if(!raw.startsWith("TYCOON2.")){msg($("verMsg"),"er","Expected TYCOON2.<payload>.<signature>.");$("verOut").textContent="-";return;}
+  const pts=raw.split(".");if(pts.length!==3){msg($("verMsg"),"er","Malformed token.");return;}
+  try{
+    const pl=unb64u(pts[1]),sig=unb64u(pts[2]),seg=new TextDecoder().decode(pl).split("|");
+    if(seg.length!==5||seg[0]!=="v2"){msg($("verMsg"),"er","Invalid v2 payload.");return;}
+    const[,appId,hwid,expS,nonce]=seg,app=APPS.find(a=>a.id===appId);
+    if(!app){msg($("verMsg"),"er","Unknown App ID: "+appId);return;}
+    const ok=edVer(pl,sig,unhex(app.pub)),exp=Number(expS),expired=exp>0&&Math.floor(Date.now()/1000)>exp;
+    $("verOut").textContent=`App Name  : ${app.name}\nPackage   : ${app.id}\nHWID      : ${hwid}\nExpiry    : ${exp===0?"Lifetime":new Date(exp*1000).toISOString()}${expired?" [EXPIRED]":""}\nNonce     : ${nonce}\nSignature : ${ok?"VALID Ed25519":"INVALID"}`;
+    if(!ok)msg($("verMsg"),"er","Invalid signature!");
+    else if(expired)msg($("verMsg"),"wn","Signature authentic, license expired.");
+    else msg($("verMsg"),"ok",`Verified exclusively for ${app.name} (${app.id}).`);
+  }catch(e){msg($("verMsg"),"er","Decode error: "+e.message);}
+};
 
-    function toLE32(n) {
-      const out = new Uint8Array(32);
-      let v = n;
-      for (let i = 0; i < 32; i++) { out[i] = Number(v & 0xffn); v >>= 8n; }
-      return out;
-    }
+$("clrHistBtn").onclick=()=>{try{localStorage.removeItem(HS);}catch{}renderHist();};
 
-    function clampScalar(bytes32) {
-      const s = new Uint8Array(bytes32);
-      s[0] &= 248;
-      s[31] &= 127;
-      s[31] |= 64;
-      return fromLE(s);
-    }
-
-    function edPublicKey(seed32) {
-      const h = sha512(seed32);
-      return edEncode(edMul(G_ED, clampScalar(h.slice(0, 32))));
-    }
-
-    function edSign(msgBytes, seed32) {
-      const h = sha512(seed32);
-      const a = clampScalar(h.slice(0, 32));
-      const prefix = h.slice(32, 64);
-      const pk = edEncode(edMul(G_ED, a));
-
-      const rBuf = new Uint8Array(prefix.length + msgBytes.length);
-      rBuf.set(prefix, 0);
-      rBuf.set(msgBytes, prefix.length);
-      const r = mod(fromLE(sha512(rBuf)), L);
-      const R = edEncode(edMul(G_ED, r));
-
-      const kBuf = new Uint8Array(32 + 32 + msgBytes.length);
-      kBuf.set(R, 0);
-      kBuf.set(pk, 32);
-      kBuf.set(msgBytes, 64);
-      const k = mod(fromLE(sha512(kBuf)), L);
-      const S = mod(r + k * a, L);
-
-      const sig = new Uint8Array(64);
-      sig.set(R, 0);
-      sig.set(toLE32(S), 32);
-      return sig;
-    }
-
-    function edVerify(msgBytes, sig64, pk32) {
-      if (sig64.length !== 64 || pk32.length !== 32) return false;
-      const A = edDecode(pk32);
-      const R = edDecode(sig64.slice(0, 32));
-      if (!A || !R) return false;
-      const S = fromLE(sig64.slice(32, 64));
-      if (S >= L) return false;
-
-      const kBuf = new Uint8Array(32 + 32 + msgBytes.length);
-      kBuf.set(sig64.slice(0, 32), 0);
-      kBuf.set(pk32, 32);
-      kBuf.set(msgBytes, 64);
-      const k = mod(fromLE(sha512(kBuf)), L);
-
-      const lhs = edEncode(edMul(G_ED, S));
-      const rhs = edEncode(edAdd(R, edMul(A, k)));
-      for (let i = 0; i < 32; i++) if (lhs[i] !== rhs[i]) return false;
-      return true;
-    }
-
-    // -----------------------------------------------------------------------
-    // Helpers
-    // -----------------------------------------------------------------------
-    const toHex = (u8) => Array.from(u8, b => b.toString(16).padStart(2, "0")).join("");
-    function fromHex(hex) {
-      const clean = hex.trim().toLowerCase();
-      if (!/^[0-9a-f]{64}$/.test(clean)) return null;
-      const out = new Uint8Array(32);
-      for (let i = 0; i < 32; i++) out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
-      return out;
-    }
-
-    function b64urlEncode(u8) {
-      let bin = "";
-      for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
-      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-    }
-
-    function b64urlDecode(str) {
-      const pad = "=".repeat((4 - (str.length % 4)) % 4);
-      const b64 = (str + pad).replace(/-/g, "+").replace(/_/g, "/");
-      const bin = atob(b64);
-      const out = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-      return out;
-    }
-
-    function deriveAppSeed(masterHex, appId) {
-      const data = new TextEncoder().encode(`TYCOON_MASTER_V2:${appId}:${masterHex}`);
-      return sha512(data).slice(0, 32);
-    }
-
-    // -----------------------------------------------------------------------
-    // DOM & State
-    // -----------------------------------------------------------------------
-    const MASTER_STORAGE = "tycoon_keygate_master_secret";
-    const HISTORY_STORAGE = "tycoon_keygate_history_v2";
-
-    const masterInput = document.getElementById("masterSecretInput");
-    const toggleSecretBtn = document.getElementById("toggleSecretBtn");
-    const unlockVaultBtn = document.getElementById("unlockVaultBtn");
-    const clearVaultBtn = document.getElementById("clearVaultBtn");
-    const vaultPill = document.getElementById("vaultStatusPill");
-    const vaultBanner = document.getElementById("vaultBanner");
-
-    const appSelect = document.getElementById("appSelect");
-    const metaPkg = document.getElementById("metaPkg");
-    const metaPub = document.getElementById("metaPub");
-    const hwidInput = document.getElementById("hwidInput");
-    const validitySelect = document.getElementById("validitySelect");
-    const customDaysInput = document.getElementById("customDaysInput");
-    const generateBtn = document.getElementById("generateBtn");
-    const genBanner = document.getElementById("genBanner");
-    const generatedKeyBox = document.getElementById("generatedKeyBox");
-    const copyKeyBtn = document.getElementById("copyKeyBtn");
-    const inspectGeneratedBtn = document.getElementById("inspectGeneratedBtn");
-
-    const verifyKeyInput = document.getElementById("verifyKeyInput");
-    const verifyBtn = document.getElementById("verifyBtn");
-    const verifyBanner = document.getElementById("verifyBanner");
-    const verifyDetailsBox = document.getElementById("verifyDetailsBox");
-    const historyList = document.getElementById("historyList");
-    const clearHistoryBtn = document.getElementById("clearHistoryBtn");
-
-    let unlockedMasterHex = null;
-    let lastGeneratedKey = "";
-
-    function showBanner(el, type, text) {
-      el.className = `status-banner show ${type}`;
-      el.textContent = text;
-    }
-
-    function populateApps() {
-      APPS.forEach((app, idx) => {
-        const opt = document.createElement("option");
-        opt.value = app.id;
-        opt.textContent = `${idx + 1}. ${app.name} (${app.id})`;
-        appSelect.appendChild(opt);
-      });
-      updateSelectedAppMeta();
-    }
-
-    function updateSelectedAppMeta() {
-      const app = APPS.find(a => a.id === appSelect.value) || APPS[0];
-      metaPkg.textContent = app.id;
-      metaPub.textContent = app.pub;
-    }
-
-    function tryUnlockMaster(hexInput, silent = false) {
-      const clean = (hexInput || "").trim().toLowerCase();
-      if (!/^[0-9a-f]{64}$/.test(clean)) {
-        unlockedMasterHex = null;
-        vaultPill.className = "pill err";
-        vaultPill.textContent = "Invalid Secret";
-        if (!silent) showBanner(vaultBanner, "err", "Master Admin Secret must be exactly 64 hex characters.");
-        return false;
-      }
-
-      // Verify derived public keys match ALL 11 embedded apps
-      let mismatches = 0;
-      for (const app of APPS) {
-        const seed = deriveAppSeed(clean, app.id);
-        const pubHex = toHex(edPublicKey(seed));
-        if (pubHex !== app.pub) mismatches++;
-      }
-
-      if (mismatches > 0) {
-        unlockedMasterHex = null;
-        vaultPill.className = "pill err";
-        vaultPill.textContent = "Key Mismatch";
-        showBanner(vaultBanner, "err", `Secret does not match ${mismatches}/${APPS.length} embedded app public keys!`);
-        return false;
-      }
-
-      unlockedMasterHex = clean;
-      localStorage.setItem(MASTER_STORAGE, clean);
-      vaultPill.className = "pill ok";
-      vaultPill.textContent = "Vault Unlocked (11/11 Verified)";
-      showBanner(vaultBanner, "ok", "Vault unlocked cleanly. Cryptographic parity verified across all 11 apps.");
-      return true;
-    }
-
-    function lockVault() {
-      unlockedMasterHex = null;
-      masterInput.value = "";
-      localStorage.removeItem(MASTER_STORAGE);
-      vaultPill.className = "pill warn";
-      vaultPill.textContent = "Vault Locked";
-      showBanner(vaultBanner, "warn", "Admin vault locked and cleared from browser storage.");
-    }
-
-    function renderHistory() {
-      const items = JSON.parse(localStorage.getItem(HISTORY_STORAGE) || "[]");
-      historyList.innerHTML = "";
-      if (!items.length) {
-        historyList.innerHTML = `<div style="color: var(--muted); font-size: 0.85rem;">No keys issued yet.</div>`;
-        return;
-      }
-      for (const it of items) {
-        const div = document.createElement("div");
-        div.className = "history-item";
-        div.innerHTML = `
-          <div class="history-top">
-            <strong>${it.appName} <span style="color: var(--muted); font-weight: 500;">(${it.appId})</span></strong>
-            <span style="color: var(--muted);">${it.when}</span>
-          </div>
-          <div>HWID: <code>${it.hwid}</code> &bull; Expiry: <strong>${it.expLabel}</strong></div>
-          <div class="row">
-            <code style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #7dd3fc;">${it.key}</code>
-            <button class="btn btn-secondary" type="button" style="padding: 4px 10px; font-size: 0.75rem;">Copy</button>
-          </div>
-        `;
-        div.querySelector("button").addEventListener("click", () => {
-          navigator.clipboard?.writeText(it.key);
-        });
-        historyList.appendChild(div);
-      }
-    }
-
-    toggleSecretBtn.addEventListener("click", () => {
-      const hidden = masterInput.type === "password";
-      masterInput.type = hidden ? "text" : "password";
-      toggleSecretBtn.textContent = hidden ? "Hide" : "Show";
-    });
-
-    unlockVaultBtn.addEventListener("click", () => tryUnlockMaster(masterInput.value));
-    clearVaultBtn.addEventListener("click", lockVault);
-    appSelect.addEventListener("change", updateSelectedAppMeta);
-
-    validitySelect.addEventListener("change", () => {
-      customDaysInput.style.display = validitySelect.value === "custom" ? "block" : "none";
-    });
-
-    generateBtn.addEventListener("click", () => {
-      if (!unlockedMasterHex) {
-        showBanner(genBanner, "err", "Unlock the Master Admin Vault first.");
-        return;
-      }
-      const hwid = hwidInput.value.trim().toUpperCase();
-      if (!/^TYC-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(hwid)) {
-        showBanner(genBanner, "err", "Enter a valid Hardware ID (format: TYC-XXXX-XXXX-XXXX-XXXX).");
-        return;
-      }
-      const app = APPS.find(a => a.id === appSelect.value);
-      let days = validitySelect.value === "custom" ? parseInt(customDaysInput.value, 10) : parseInt(validitySelect.value, 10);
-      if (isNaN(days) || days < 0) days = 0;
-
-      const nowSec = Math.floor(Date.now() / 1000);
-      const expSec = days === 0 ? 0 : nowSec + days * 86400;
-      const rand = new Uint8Array(6);
-      crypto.getRandomValues(rand);
-      const nonce = toHex(rand).toUpperCase();
-
-      const payloadStr = `v2|${app.id}|${hwid}|${expSec}|${nonce}`;
-      const payloadBytes = new TextEncoder().encode(payloadStr);
-      const appSeed = deriveAppSeed(unlockedMasterHex, app.id);
-      const sigBytes = edSign(payloadBytes, appSeed);
-      const token = `TYCOON2.${b64urlEncode(payloadBytes)}.${b64urlEncode(sigBytes)}`;
-
-      lastGeneratedKey = token;
-      generatedKeyBox.textContent = token;
-      const expLabel = expSec === 0 ? "Lifetime" : new Date(expSec * 1000).toLocaleDateString();
-      showBanner(genBanner, "ok", `Signed TYCOON2 key generated strictly for ${app.name} (${app.id}).`);
-
-      const hist = JSON.parse(localStorage.getItem(HISTORY_STORAGE) || "[]");
-      hist.unshift({ appName: app.name, appId: app.id, hwid, expLabel, key: token, when: new Date().toLocaleString() });
-      localStorage.setItem(HISTORY_STORAGE, JSON.stringify(hist.slice(0, 30)));
-      renderHistory();
-    });
-
-    copyKeyBtn.addEventListener("click", () => {
-      if (!lastGeneratedKey) return;
-      navigator.clipboard?.writeText(lastGeneratedKey);
-      showBanner(genBanner, "ok", "License key copied to clipboard.");
-    });
-
-    inspectGeneratedBtn.addEventListener("click", () => {
-      if (!lastGeneratedKey) return;
-      verifyKeyInput.value = lastGeneratedKey;
-      verifyBtn.click();
-    });
-
-    verifyBtn.addEventListener("click", () => {
-      const raw = verifyKeyInput.value.trim();
-      if (!raw.startsWith("TYCOON2.")) {
-        showBanner(verifyBanner, "err", "Invalid token prefix. Expected TYCOON2.<payload>.<signature>.");
-        verifyDetailsBox.textContent = "-";
-        return;
-      }
-      const parts = raw.split(".");
-      if (parts.length !== 3) {
-        showBanner(verifyBanner, "err", "Malformed token structure.");
-        return;
-      }
-      try {
-        const payloadBytes = b64urlDecode(parts[1]);
-        const sigBytes = b64urlDecode(parts[2]);
-        const payloadStr = new TextDecoder().decode(payloadBytes);
-        const segs = payloadStr.split("|");
-        if (segs.length !== 5 || segs[0] !== "v2") {
-          showBanner(verifyBanner, "err", "Unexpected v2 payload fields.");
-          return;
-        }
-        const [, appId, hwid, expStr, nonce] = segs;
-        const app = APPS.find(a => a.id === appId);
-        if (!app) {
-          showBanner(verifyBanner, "err", `Unknown App ID: ${appId}`);
-          verifyDetailsBox.textContent = payloadStr;
-          return;
-        }
-        const pkBytes = fromHex(app.pub);
-        const validSig = edVerify(payloadBytes, sigBytes, pkBytes);
-        const exp = Number(expStr);
-        const expText = exp === 0 ? "Lifetime (Never Expires)" : new Date(exp * 1000).toISOString();
-        const expired = exp > 0 && Math.floor(Date.now() / 1000) > exp;
-
-        verifyDetailsBox.textContent =
-          `App Name   : ${app.name}\n` +
-          `Package ID : ${app.id}\n` +
-          `Bound HWID : ${hwid}\n` +
-          `Expiry     : ${expText}${expired ? " [EXPIRED]" : ""}\n` +
-          `Nonce      : ${nonce}\n` +
-          `Signature  : ${validSig ? "VALID Ed25519" : "INVALID SIGNATURE"}`;
-
-        if (!validSig) {
-          showBanner(verifyBanner, "err", "Signature verification FAILED!");
-        } else if (expired) {
-          showBanner(verifyBanner, "warn", "Signature is authentic, but license is expired.");
-        } else {
-          showBanner(verifyBanner, "ok", `Authentic TYCOON2 key verified exclusively for ${app.name} (${app.id}).`);
-        }
-      } catch (e) {
-        showBanner(verifyBanner, "err", "Failed to decode token: " + e.message);
-      }
-    });
-
-    clearHistoryBtn.addEventListener("click", () => {
-      localStorage.removeItem(HISTORY_STORAGE);
-      renderHistory();
-    });
-
-    // Init
-    populateApps();
-    renderHistory();
-    const saved = localStorage.getItem(MASTER_STORAGE);
-    if (saved) {
-      masterInput.value = saved;
-      tryUnlockMaster(saved, true);
-    }
-  </script>
+try{
+  renderApps();renderHist();
+  let sv=null;try{sv=localStorage.getItem(MS);}catch{}
+  if(sv){$("secIn").value=sv;unlock(sv,true);}
+}catch(e){
+  $("vaultPill").className="pill er";$("vaultPill").textContent="Init Error";
+  msg($("vaultMsg"),"er","Script error: "+e.message);
+}
+})();
+</script>
 </body>
 </html>
