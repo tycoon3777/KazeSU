@@ -32,14 +32,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -347,7 +347,7 @@ fun KeyGateScreen(
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = AccentCyan),
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Send,
+                                imageVector = Icons.AutoMirrored.Rounded.Send,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp),
                             )
@@ -374,7 +374,7 @@ fun KeyGateScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Key,
+                            imageVector = Icons.Rounded.VpnKey,
                             contentDescription = null,
                             tint = AccentBlue,
                             modifier = Modifier.size(18.dp),
@@ -412,7 +412,7 @@ fun KeyGateScreen(
                         trailingIcon = {
                             IconButton(onClick = pasteKey) {
                                 Icon(
-                                    imageVector = Icons.Rounded.ContentPaste,
+                                    imageVector = Icons.Rounded.Description,
                                     contentDescription = "Paste Key",
                                     tint = AccentCyan,
                                 )
